@@ -5,7 +5,6 @@ import java.nio.FloatBuffer;
 import java.util.EnumMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Gui;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
@@ -24,21 +23,6 @@ final class IconTextures {
     private static final FloatBuffer FONT_COLOR = BufferUtils.createFloatBuffer(16);
 
     private IconTextures() {}
-
-    /** Draws the icon at (x, y), size x size, tinted with its RGB color. */
-    static void draw(ClientIcon.Tinted tinted, int x, int y, int size, float alpha) {
-        final Minecraft mc = Minecraft.getMinecraft();
-        final int color = tinted.color();
-        final float r = (color >> 16 & 0xFF) / 255.0F;
-        final float g = (color >> 8 & 0xFF) / 255.0F;
-        final float b = (color & 0xFF) / 255.0F;
-        GlStateManager.enableBlend();
-        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
-        GlStateManager.color(r, g, b, alpha);
-        mc.getTextureManager().bindTexture(texture(mc, tinted.icon()));
-        Gui.drawScaledCustomSizeModalRect(x, y, 0, 0, TEXTURE_SIZE, TEXTURE_SIZE, size, size, TEXTURE_SIZE, TEXTURE_SIZE);
-        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-    }
 
     /**
      * Draws the icon at (x, y) in the middle of a FontRenderer draw. Uses raw GL inside a pushed
