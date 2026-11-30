@@ -150,7 +150,7 @@ public final class ClientTagConfig extends Config {
     public String[] flagList = new String[0];
 
     private ClientTagConfig() {
-        super("clienttag.json", "ClientTag", Category.VISUALS);
+        super("clienttag.json", "/assets/clienttag/oneconfig_icon.svg", "ClientTag", Category.VISUALS);
         // The mod used to be called LunerTag: carry its settings over until ours are first saved.
         final Path folder = ConfigManager.active().getFolder();
         if (!Files.exists(folder.resolve("clienttag.json")) && Files.exists(folder.resolve("lunertag.json"))) {
