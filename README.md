@@ -14,6 +14,25 @@ This mod can be used standalone (it Pulls fabric-api) however its recomended to 
 
 ![img.png](img.png)
 
+# Icons
+
+| Icon | Client |
+| :---: | --- |
+| <img src="docs/icons/polyplus.png" width="32" alt="PolyPlus"> | PolyPlus (OneClient) |
+| <img src="docs/icons/lunar.png" width="32" alt="Lunar Client"> | Lunar Client |
+| <img src="docs/icons/dawn.png" width="32" alt="Dawn Client"> | Dawn Client (formerly Feather) |
+| <img src="docs/icons/essential.png" width="32" alt="Essential"> | Essential |
+| <img src="docs/icons/norisk.png" width="32" alt="NoRiskClient"> | NoRiskClient |
+| <img src="docs/icons/labymod.png" width="32" alt="LabyMod"> | LabyMod |
+| <img src="docs/icons/cosmetica.png" width="32" alt="Cosmetica"> | Cosmetica |
+| <img src="docs/icons/alpine.png" width="32" alt="Alpine Client"> | Alpine Client |
+| <img src="docs/icons/cmclient.png" width="32" alt="CMClient"> | CMClient |
+| <img src="docs/icons/velo.png" width="32" alt="Velo Client"> | Velo Client |
+| <img src="docs/icons/clienttag.png" width="32" alt="ClientTag"> | ClientTag |
+| <img src="docs/icons/flagged.png" width="32" alt="Flagged"> | Flagged player (not a client, see [Flagging Players](#flagging-players)) |
+
+Lunar, Dawn and LabyMod icons take the color the client reports for each player (Dawn by rank, for example), so they can look different in game. Every icon can be recolored, hidden or reordered in `/clienttag`.
+
 # Flagging Players
 
 You can flag players for your own reasons. They get a warning triangle by their name, and chat tells you (with your reason) when one of them shows up on your server, and again if they come back after a minute or more away. Flags stay on your computer, in `config/clienttag/flags.json`, and are never shared.

@@ -45,7 +45,7 @@ public final class IconArt {
         icons.put("lunar", IconArt::crescent);
         icons.put("dawn", IconArt::sunrise);
         icons.put("essential", IconArt::sparkle);
-        icons.put("norisk", IconArt::shield);
+        icons.put("norisk", IconArt::bolt);
         icons.put("labymod", IconArt::wolf);
         icons.put("alpine", IconArt::mountain);
         icons.put("cmclient", IconArt::cube);
@@ -130,21 +130,11 @@ public final class IconArt {
         paint(pixels, (x, y) -> Math.sqrt(Math.abs(x - 0.5)) + Math.sqrt(Math.abs(y - 0.5)) <= r);
     }
 
-    /** A heater shield: straight sides that curve in to a point, with a dipped top edge. */
-    static void shield(int[] pixels) {
-        paint(pixels, (x, y) -> {
-            final double dx = Math.abs(x - 0.5);
-            // Top edge dips slightly toward the middle.
-            if (y < 0.08 + 0.06 * (1 - dx / 0.38) || dx > 0.38) {
-                return false;
-            }
-            if (y <= 0.5) {
-                return true;
-            }
-            // Lower half: half-width falls off along a quarter cosine to the point at y = 0.95.
-            final double t = (y - 0.5) / 0.45;
-            return t <= 1 && dx <= 0.38 * Math.cos(t * Math.PI / 2);
-        });
+    /** A lightning bolt: a slanted zigzag from a flat top edge down to a point. */
+    static void bolt(int[] pixels) {
+        final double[] xs = {0.56, 0.74, 0.56, 0.86, 0.36, 0.46, 0.14};
+        final double[] ys = {0.02, 0.02, 0.40, 0.40, 0.98, 0.58, 0.58};
+        paint(pixels, (x, y) -> inPolygon(x, y, xs, ys));
     }
 
     /** A front-facing wolf head: pointed ears, wide cheeks and a muzzle, with the eyes cut out. */

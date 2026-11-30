@@ -35,7 +35,7 @@ import java.util.function.Predicate;
  * <p>
  * Lunar, Dawn, Essential, NoRisk, LabyMod, Alpine, CMClient and Velo icons are generated in code rather than shipped as
  * assets, so none of those clients' artwork is used: Lunar gets a crescent moon, Dawn a rising sun,
- * Essential a sparkle, NoRisk a shield, LabyMod a wolf head, Alpine a mountain, CMClient a cube, Velo a chevron,
+ * Essential a sparkle, NoRisk a lightning bolt, LabyMod a wolf head, Alpine a mountain, CMClient a cube, Velo a chevron,
  * and ClientTag itself a name tag.
  * The last entry, {@link #FLAGGED}, isn't a client at all but the warning triangle for players
  * the user flagged locally, so it can be ordered, hidden and recolored like the rest.
@@ -86,7 +86,7 @@ public enum ClientIcon {
     NORISK(new Spec("norisk", "NoRiskClient", '\uE004')
             .color(NoRiskTagManager::getNoRiskColor)
             .preview(0xFF5A5A)
-            .art(IconArt::shield)
+            .art(IconArt::bolt)
             .tick(NoRiskTagManager::onClientTick)
             .answered(NoRiskTagManager::hasAnswered)
             .config("noRisk", "Not running on NoRiskClient")
