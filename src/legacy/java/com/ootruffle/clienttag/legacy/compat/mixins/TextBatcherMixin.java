@@ -12,8 +12,8 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Argentum draws text from its own glyph atlas, built from {@code minecraft:default}
- * (assets/minecraft/font/default.json) rather than through the FontRenderer, so the
+ * Argentum draws text from its own glyph atlas, built from {@code minecraft:default} (which
+ * {@link FontSetMixin} adds ClientTag's glyphs to) rather than through the FontRenderer, so the
  * {@link IconGlyphs} characters are looked up there as their icon's white glyph, and drawn tinted
  * with the icon's color instead of the text's - and, like on the vanilla path, without a shadow.
  * The same approach PolyPlus takes for its badge and emoji.

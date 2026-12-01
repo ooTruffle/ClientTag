@@ -56,7 +56,7 @@ public final class IconGlyphs {
     }
 
     /**
-     * The character drawing {@code c}'s icon in {@code minecraft:default} (assets/minecraft/font/default.json),
+     * The character drawing {@code c}'s icon in {@code minecraft:default} (assets/clienttag/font/argentum.json),
      * which Argentum renders text from: the modern {@code clienttag:icons} character moved to
      * U+E700, as the vanilla font owns U+E000 there (and PolyPlus puts its badge on it). The
      * glyph is white; its color is {@link #color}. {@code c} itself is returned if it's no icon.
