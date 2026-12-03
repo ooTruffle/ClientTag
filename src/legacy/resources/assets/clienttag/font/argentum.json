@@ -2,6 +2,7 @@
   "providers": [
     {"type": "bitmap", "file": "clienttag:font/polyplus.png", "ascent": 7, "height": 8, "chars": ["\uE700"]},
     {"type": "bitmap", "file": "clienttag:font/lunar.png", "ascent": 7, "height": 8, "chars": ["\uE701"]},
+    {"type": "bitmap", "file": "clienttag:font/badlion.png", "ascent": 7, "height": 8, "chars": ["\uE70C"]},
     {"type": "bitmap", "file": "clienttag:font/dawn.png", "ascent": 7, "height": 8, "chars": ["\uE702"]},
     {"type": "bitmap", "file": "clienttag:font/essential.png", "ascent": 7, "height": 8, "chars": ["\uE703"]},
     {"type": "bitmap", "file": "clienttag:font/norisk.png", "ascent": 7, "height": 8, "chars": ["\uE704"]},

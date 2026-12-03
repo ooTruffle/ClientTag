@@ -66,6 +66,13 @@ public final class ClientTagConfig extends Config {
     @Color(title = "Color", category = "Lunar Client", alpha = false)
     public PolyColor lunarColor = new PolyColor(0xFF8FB8FF);
 
+    @Switch(title = "Show Badlion Client", description = "Badlion keeps an account's cosmetics, not its session, so this marks players who use Badlion.", category = "Badlion Client")
+    public boolean badlionEnabled = true;
+    @Switch(title = "Custom Color", description = "Use one color for everyone instead of Badlion blue.", category = "Badlion Client")
+    public boolean badlionCustomColor = false;
+    @Color(title = "Color", category = "Badlion Client", alpha = false)
+    public PolyColor badlionColor = new PolyColor(0xFF2D7FF9);
+
     @Switch(title = "Show Dawn Client", category = "Dawn Client")
     public boolean dawnEnabled = true;
     @Switch(title = "Custom Color", description = "Use one color for everyone instead of their Dawn rank color.", category = "Dawn Client")
@@ -80,13 +87,6 @@ public final class ClientTagConfig extends Config {
     @Color(title = "Color", category = "Essential", alpha = false)
     public PolyColor essentialColor = new PolyColor(0xFF4AE08A);
 
-    @Switch(title = "Show NoRiskClient", category = "NoRiskClient")
-    public boolean noRiskEnabled = true;
-    @Switch(title = "Custom Color", description = "Use one color for everyone instead of the color NoRisk reports.", category = "NoRiskClient")
-    public boolean noRiskCustomColor = false;
-    @Color(title = "Color", category = "NoRiskClient", alpha = false)
-    public PolyColor noRiskColor = new PolyColor(0xFFFF5555);
-
     @Switch(title = "Show LabyMod", category = "LabyMod")
     public boolean labyModEnabled = true;
     @Switch(title = "Custom Color", description = "Use one color for everyone instead of their LabyMod role color.", category = "LabyMod")
@@ -94,14 +94,21 @@ public final class ClientTagConfig extends Config {
     @Color(title = "Color", category = "LabyMod", alpha = false)
     public PolyColor labyModColor = new PolyColor(0xFFD8D8D8);
 
-    @Switch(title = "Show Cosmetica", category = "Cosmetica")
+    // Smaller clients share the Other Clients tab, one section each.
+    @Switch(title = "Show NoRiskClient", category = "Other Clients", subcategory = "NoRiskClient")
+    public boolean noRiskEnabled = true;
+    @Switch(title = "Custom Color", description = "Use one color for everyone instead of the color NoRisk reports.", category = "Other Clients", subcategory = "NoRiskClient")
+    public boolean noRiskCustomColor = false;
+    @Color(title = "Color", category = "Other Clients", subcategory = "NoRiskClient", alpha = false)
+    public PolyColor noRiskColor = new PolyColor(0xFFFF5555);
+
+    @Switch(title = "Show Cosmetica", category = "Other Clients", subcategory = "Cosmetica")
     public boolean cosmeticaEnabled = true;
-    @Switch(title = "Custom Color", description = "Tint the Cosmetica halo.", category = "Cosmetica")
+    @Switch(title = "Custom Color", description = "Tint the Cosmetica halo.", category = "Other Clients", subcategory = "Cosmetica")
     public boolean cosmeticaCustomColor = false;
-    @Color(title = "Color", category = "Cosmetica", alpha = false)
+    @Color(title = "Color", category = "Other Clients", subcategory = "Cosmetica", alpha = false)
     public PolyColor cosmeticaColor = new PolyColor(0xFFFFFFFF);
 
-    // Smaller clients share the Other Clients tab, one section each.
     @Switch(title = "Show Alpine Client", category = "Other Clients", subcategory = "Alpine Client")
     public boolean alpineEnabled = true;
     @Switch(title = "Custom Color", description = "Use another color than teal for the Alpine mountain.", category = "Other Clients", subcategory = "Alpine Client")

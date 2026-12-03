@@ -43,6 +43,7 @@ public final class IconArt {
         final boolean legacy = args.length > 1 && "--legacy".equals(args[1]);
         final Map<String, Consumer<int[]>> icons = new LinkedHashMap<>();
         icons.put("lunar", IconArt::crescent);
+        icons.put("badlion", IconArt::paw);
         icons.put("dawn", IconArt::sunrise);
         icons.put("essential", IconArt::sparkle);
         icons.put("norisk", IconArt::bolt);
@@ -102,6 +103,28 @@ public final class IconArt {
     /** A crescent: a full disc minus an offset disc. */
     static void crescent(int[] pixels) {
         paint(pixels, (x, y) -> inDisc(x, y, 0.5, 0.5, 0.46) && !inDisc(x, y, 0.68, 0.36, 0.36));
+    }
+
+    /** A paw print: a broad pad under four toe beans, for Badlion. */
+    static void paw(int[] pixels) {
+        // The beans stay clear of the pad and of each other, so the 8px icon keeps its notches.
+        final double[][] toes = {
+                {0.14, 0.29, 0.080, 0.130},
+                {0.38, 0.25, 0.083, 0.135},
+                {0.62, 0.25, 0.083, 0.135},
+                {0.86, 0.29, 0.080, 0.130},
+        };
+        paint(pixels, (x, y) -> {
+            if (inEllipse(x, y, 0.50, 0.72, 0.300, 0.195)) {
+                return true;
+            }
+            for (double[] toe : toes) {
+                if (inEllipse(x, y, toe[0], toe[1], toe[2], toe[3])) {
+                    return true;
+                }
+            }
+            return false;
+        });
     }
 
     /** A rising sun: a half disc with three rays above a horizon bar. */
@@ -229,6 +252,10 @@ public final class IconArt {
 
     private static boolean inDisc(double x, double y, double cx, double cy, double r) {
         return sq(x - cx) + sq(y - cy) <= sq(r);
+    }
+
+    private static boolean inEllipse(double x, double y, double cx, double cy, double rx, double ry) {
+        return sq((x - cx) / rx) + sq((y - cy) / ry) <= 1;
     }
 
     /** Within {@code radius} of the segment (x1, y1)-(x2, y2), i.e. a line with round caps. */

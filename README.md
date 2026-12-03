@@ -20,6 +20,7 @@ This mod can be used standalone (it Pulls fabric-api) however its recomended to 
 | :---: | --- |
 | <img src="docs/icons/polyplus.png" width="32" alt="PolyPlus"> | PolyPlus (OneClient) |
 | <img src="docs/icons/lunar.png" width="32" alt="Lunar Client"> | Lunar Client |
+| <img src="docs/icons/badlion.png" width="32" alt="Badlion Client"> | Badlion Client |
 | <img src="docs/icons/dawn.png" width="32" alt="Dawn Client"> | Dawn Client (formerly Feather) |
 | <img src="docs/icons/essential.png" width="32" alt="Essential"> | Essential |
 | <img src="docs/icons/norisk.png" width="32" alt="NoRiskClient"> | NoRiskClient |
@@ -32,6 +33,8 @@ This mod can be used standalone (it Pulls fabric-api) however its recomended to 
 | <img src="docs/icons/flagged.png" width="32" alt="Flagged"> | Flagged player (not a client, see [Flagging Players](#flagging-players)) |
 
 Lunar, Dawn and LabyMod icons take the color the client reports for each player (Dawn by rank, for example), so they can look different in game. Every icon can be recolored, hidden or reordered in `/clienttag`.
+
+Badlion keeps an account's cosmetics rather than its session, so its icon marks players who *use* Badlion - they show up once they have at least one Badlion cosmetic equipped. A player who uses Badlion but has nothing equipped looks like everyone else, and there's no way to tell them apart. See [docs/badlion.md](docs/badlion.md) for how it works.
 
 # Flagging Players
 

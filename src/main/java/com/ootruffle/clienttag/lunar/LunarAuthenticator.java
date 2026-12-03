@@ -28,6 +28,7 @@ import javax.crypto.spec.SecretKeySpec;
 public final class LunarAuthenticator {
 
     private static final String AUTH_URL = "wss://authenticator.lunarclientprod.com/launcher-v3";
+    /** The initiator Lunar's own launcher uses; its game client sends its own. */
     private static final String INITIATOR = "LAUNCHER_WEBSOCKET";
     private static final long TIMEOUT_MS = 15_000;
 
@@ -40,10 +41,19 @@ public final class LunarAuthenticator {
     private LunarAuthenticator() {}
 
     public static String fetchToken(UUID uuid, String name, SessionJoiner joiner) throws Exception {
+        return fetchToken(uuid, name, joiner, INITIATOR);
+    }
+
+    /**
+     * The same exchange, for whichever of Lunar's services wants the token: the {@code initiator}
+     * says which one (e.g. {@code LAUNCHER_BADLION_AUTHENTICATE} for a token to trade with Badlion,
+     * see {@link com.ootruffle.clienttag.badlion.BadlionAuth}).
+     */
+    public static String fetchToken(UUID uuid, String name, SessionJoiner joiner, String initiator) throws Exception {
         final Map<String, String> headers = new LinkedHashMap<>();
         headers.put("User-Agent", LunarSocket.LAUNCHER_USER_AGENT);
         headers.put("Accept", "application/x-protobuf");
-        headers.put("X-Initiator", INITIATOR);
+        headers.put("X-Initiator", initiator);
 
         final WsConnection ws = WsConnection.open(AUTH_URL, headers);
         try {
@@ -51,7 +61,7 @@ public final class LunarAuthenticator {
             ws.send(new ProtoWriter()
                     .message(1, new ProtoWriter()
                             .message(1, ProtoWriter.uuidAndUsername(uuid, name))
-                            .string(2, INITIATOR))
+                            .string(2, initiator))
                     .toByteArray());
 
             // <- { 1: { 1: RSA public key (DER), 2: random_bytes } }

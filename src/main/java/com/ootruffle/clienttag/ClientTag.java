@@ -11,11 +11,11 @@ import net.fabricmc.loader.api.FabricLoader;
 import org.apache.logging.log4j.LogManager;
 
 /**
- * Shows Lunar Client, Dawn Client, Essential, NoRiskClient, LabyMod, Alpine Client, CMClient, Velo Client and Cosmetica indicators next to the nametags of
+ * Shows Lunar Client, Badlion Client, Dawn Client, Essential, NoRiskClient, LabyMod, Alpine Client, CMClient, Velo Client and Cosmetica indicators next to the nametags of
  * players who are on those clients.
  * <p>
  * Everything is driven from mixins (client tick + nametag render); the Lunar, Dawn,
- * Essential, NoRisk and LabyMod connections are opened lazily on the first multiplayer tick, since this entrypoint runs before
+ * Essential, NoRisk, LabyMod and Badlion connections are opened lazily on the first multiplayer tick, since this entrypoint runs before
  * Minecraft itself is constructed.
  * <p>
  * Each Minecraft version's entrypoint installs its {@link com.ootruffle.clienttag.platform.Platform}

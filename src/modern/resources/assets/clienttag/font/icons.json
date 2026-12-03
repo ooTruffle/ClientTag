@@ -1,17 +1,18 @@
 {
   "providers": [
-    {"type": "bitmap", "file": "clienttag:polyplus_badge.png", "ascent": 7, "height": 8, "chars": [""]},
-    {"type": "bitmap", "file": "clienttag:font/lunar.png", "ascent": 7, "height": 8, "chars": [""]},
-    {"type": "bitmap", "file": "clienttag:font/dawn.png", "ascent": 7, "height": 8, "chars": [""]},
-    {"type": "bitmap", "file": "clienttag:font/essential.png", "ascent": 7, "height": 8, "chars": [""]},
-    {"type": "bitmap", "file": "clienttag:font/norisk.png", "ascent": 7, "height": 8, "chars": [""]},
-    {"type": "bitmap", "file": "clienttag:font/labymod.png", "ascent": 7, "height": 8, "chars": [""]},
-    {"type": "bitmap", "file": "clienttag:font/clienttag.png", "ascent": 7, "height": 8, "chars": [""]},
-    {"type": "bitmap", "file": "clienttag:cosmetica_halo.png", "ascent": 7, "height": 8, "chars": [""]},
-    {"type": "bitmap", "file": "clienttag:font/alpine.png", "ascent": 7, "height": 8, "chars": [""]},
-    {"type": "bitmap", "file": "clienttag:font/cmclient.png", "ascent": 7, "height": 8, "chars": [""]},
-    {"type": "bitmap", "file": "clienttag:font/velo.png", "ascent": 7, "height": 8, "chars": [""]},
-    {"type": "bitmap", "file": "clienttag:font/flagged.png", "ascent": 7, "height": 8, "chars": [""]},
-    {"type": "space", "advances": {"": 2}}
+    {"type": "bitmap", "file": "clienttag:polyplus_badge.png", "ascent": 7, "height": 8, "chars": ["\uE000"]},
+    {"type": "bitmap", "file": "clienttag:font/lunar.png", "ascent": 7, "height": 8, "chars": ["\uE001"]},
+    {"type": "bitmap", "file": "clienttag:font/badlion.png", "ascent": 7, "height": 8, "chars": ["\uE00C"]},
+    {"type": "bitmap", "file": "clienttag:font/dawn.png", "ascent": 7, "height": 8, "chars": ["\uE002"]},
+    {"type": "bitmap", "file": "clienttag:font/essential.png", "ascent": 7, "height": 8, "chars": ["\uE003"]},
+    {"type": "bitmap", "file": "clienttag:font/norisk.png", "ascent": 7, "height": 8, "chars": ["\uE004"]},
+    {"type": "bitmap", "file": "clienttag:font/labymod.png", "ascent": 7, "height": 8, "chars": ["\uE005"]},
+    {"type": "bitmap", "file": "clienttag:font/clienttag.png", "ascent": 7, "height": 8, "chars": ["\uE006"]},
+    {"type": "bitmap", "file": "clienttag:cosmetica_halo.png", "ascent": 7, "height": 8, "chars": ["\uE007"]},
+    {"type": "bitmap", "file": "clienttag:font/alpine.png", "ascent": 7, "height": 8, "chars": ["\uE009"]},
+    {"type": "bitmap", "file": "clienttag:font/cmclient.png", "ascent": 7, "height": 8, "chars": ["\uE00A"]},
+    {"type": "bitmap", "file": "clienttag:font/velo.png", "ascent": 7, "height": 8, "chars": ["\uE00B"]},
+    {"type": "bitmap", "file": "clienttag:font/flagged.png", "ascent": 7, "height": 8, "chars": ["\uE008"]},
+    {"type": "space", "advances": {"\uE0FF": 2}}
   ]
 }
