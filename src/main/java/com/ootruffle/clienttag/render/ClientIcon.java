@@ -1,6 +1,7 @@
 package com.ootruffle.clienttag.render;
 
 import com.ootruffle.clienttag.AlpineTagManager;
+import com.ootruffle.clienttag.BadlionTagManager;
 import com.ootruffle.clienttag.CMClientTagManager;
 import com.ootruffle.clienttag.ClientTagUsers;
 import com.ootruffle.clienttag.CosmeticaTagManager;
@@ -33,9 +34,9 @@ import java.util.function.Predicate;
  * {@link com.ootruffle.clienttag.config.ClientTagConfig} (named after {@link Spec#config}), and its
  * glyph in assets/clienttag/font/icons.json (plus {@link IconArt#main} if it's drawn in code).
  * <p>
- * Lunar, Dawn, Essential, NoRisk, LabyMod, Alpine, CMClient and Velo icons are generated in code rather than shipped as
+ * Lunar, Dawn, Essential, NoRisk, LabyMod, Badlion, Alpine, CMClient and Velo icons are generated in code rather than shipped as
  * assets, so none of those clients' artwork is used: Lunar gets a crescent moon, Dawn a rising sun,
- * Essential a sparkle, NoRisk a lightning bolt, LabyMod a wolf head, Alpine a mountain, CMClient a cube, Velo a chevron,
+ * Essential a sparkle, NoRisk a lightning bolt, LabyMod a wolf head, Badlion a paw print, Alpine a mountain, CMClient a cube, Velo a chevron,
  * and ClientTag itself a name tag.
  * The last entry, {@link #FLAGGED}, isn't a client at all but the warning triangle for players
  * the user flagged locally, so it can be ordered, hidden and recolored like the rest.
@@ -64,6 +65,14 @@ public enum ClientIcon {
             // launcher (genesis) is on the classpath of every version it runs. These names survive its obfuscation.
             .runningWhen(() -> NativeClients.anyClass("com/moonsworth/lunar/genesis/Genesis.class",
                     "com/moonsworth/lunar/ichor/api/IchorAPI.class"))),
+    // Badlion's own launcher runs the game, so ClientTag never runs on it (like CMClient below).
+    BADLION(new Spec("badlion", "Badlion Client", '\uE00C')
+            .color(BadlionTagManager::getBadlionColor)
+            .preview(0x2D7FF9)
+            .art(IconArt::paw)
+            .tick(BadlionTagManager::onClientTick)
+            .answered(BadlionTagManager::hasAnswered)
+            .config("badlion", null)),
     DAWN(new Spec("dawn", "Dawn Client", '\uE002')
             .color(DawnTagManager::getDawnColor)
             .art(IconArt::sunrise)
