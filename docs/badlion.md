@@ -1,17 +1,27 @@
 # Badlion Client
 
-Players who use Badlion Client get a paw print next to their name, in the same place and with the
-same settings as every other client's icon (see the README).
+Players with a Badlion nametag icon get a paw print next to their name, in the same place and with
+the same settings as every other client's icon (see the README).
 
 ## What the icon means
 
-Badlion stores an account's cosmetic outfit, not its current session, so the lookup can only say
-whether a player **uses** Badlion - not whether they're on it right now. Anyone with at least one
-Badlion cosmetic equipped is marked; a player who uses Badlion but has nothing equipped can't be
-told apart from one who has never used it. They get no icon.
+It means a player has a Badlion nametag icon equipped (`BLC_NAMETAG_ICON` or
+`INSIDER_NAMETAG_ICON`), which is the icon Badlion itself draws beside their name. It does not mean
+they're on Badlion right now, and nothing can tell you that:
 
-That reading is the same one ClientTag takes of a Cosmetica user, and it's the only one Badlion's
-API offers.
+- Badlion stores an account's outfit, not its session, so the outfit outlives any one session.
+- Its gateway routes exactly one method. Every candidate presence or session path - for example
+  `/presence.PresenceService/HasPresenceBulk`, `/session.SessionService/HasSessionBulk` - is
+  answered `503` by the load balancer, the same way unknown paths are, so there is nothing to ask.
+
+Badlion's own client is in the same position: it draws those icons from the same outfit data. So
+this icon claims no more than a Badlion user sees, and any player whose icon a Badlion user sees
+gets ours too. Anyone with only a cape, a hat or no cosmetics gets no icon - owning a cosmetic says
+far less than equipping an icon.
+
+A player who is a ClientTag user is a separate question, and one ClientTag can answer: the
+ClientTag server reports which clients they're really on, so their Badlion icon is hidden unless
+Badlion is among them.
 
 ## Finding players
 
@@ -23,6 +33,7 @@ API offers.
    `https://launchermessenger.badlion.net` asks about every visible player at once. The request and
    reply are gRPC frames wrapping a JSON string in protobuf field 1; the reply's `d` array lines up
    with the UUIDs in the request, and each entry's own `d` array lists that player's cosmetics.
+   Only an entry whose type ends in `NAMETAG_ICON` counts.
 
 Every player in the tab list and the world is asked about together, at most once every 15 seconds,
 and only when the set of visible players has changed. There is deliberately no per-player call: the

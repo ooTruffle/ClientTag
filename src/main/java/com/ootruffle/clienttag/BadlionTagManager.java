@@ -19,15 +19,16 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 /**
- * Finds players who use Badlion Client by asking Badlion which cosmetics they have equipped (see
+ * Finds players with a Badlion nametag icon by asking Badlion for their outfits (see
  * {@link BadlionApi}). One bulk call covers every player in view, so the players in the tab list
  * and the world are asked about together, at most every {@link #STALE_MS}, and only when the set
  * of players has changed since the last answer.
  * <p>
- * Badlion keeps an account's outfit, not its session, so this says a player <em>uses</em> Badlion
- * rather than that they're on it right now - the same reading ClientTag takes of a Cosmetica user.
- * A player with nothing equipped can't be told apart from one who isn't on Badlion at all, so they
- * simply don't get the icon.
+ * Badlion keeps an account's outfit, not its session, and its gateway exposes no presence lookup
+ * (every path but {@code HasCosmeticBulk} answers 503), so nobody - ClientTag or Badlion itself -
+ * can ask whether a player is on Badlion right now. What Badlion does draw beside a name is an
+ * equipped nametag icon, and that is what this looks for: the icon here stands for exactly what a
+ * Badlion user sees next to that player, no more. Anyone without one equipped simply doesn't get it.
  * <p>
  * All network work runs on one background thread - the client thread only snapshots the player
  * list and never waits on the network.
@@ -46,7 +47,7 @@ public final class BadlionTagManager {
     private static final long MIN_BACKOFF_MS = 10_000L;
     private static final long MAX_BACKOFF_MS = 300_000L;
 
-    /** Players known to use Badlion on this server. */
+    /** Players known to have a Badlion nametag icon on this server. */
     private static final Set<UUID> players = ConcurrentHashMap.newKeySet();
     private static final Answers answers = new Answers(0);
     private static final AtomicReference<Set<UUID>> pendingVisible = new AtomicReference<>();
@@ -71,7 +72,7 @@ public final class BadlionTagManager {
 
     private BadlionTagManager() {}
 
-    /** The player's Badlion indicator color (RGB), or null if they don't use Badlion (or aren't known yet). */
+    /** The player's Badlion indicator color (RGB), or null if they have no nametag icon (or aren't known yet). */
     public static Integer getBadlionColor(UUID uuid) {
         // ClientTag logs its user into Badlion's service too, so its own users can look like
         // Badlion users; the ClientTag server says which clients they're really on.
@@ -79,7 +80,7 @@ public final class BadlionTagManager {
                 ? COLOR : null;
     }
 
-    /** Whether Badlion has said if this player uses it, since we joined this server. */
+    /** Whether Badlion has said if this player has a nametag icon, since we joined this server. */
     public static boolean hasAnswered(UUID uuid) {
         return answers.has(uuid);
     }
@@ -152,21 +153,21 @@ public final class BadlionTagManager {
         final Platform platform = Platform.get();
         final List<UUID> lookup = new ArrayList<>(visible);
         try {
-            final Set<UUID> useBadlion = BadlionApi.playersWithCosmetics(platform.sessionId(), platform.sessionName(), lookup);
+            final Set<UUID> withIcon = BadlionApi.playersWithNametagIcons(platform.sessionId(), platform.sessionName(), lookup);
             if (gen != generation) {
                 return;
             }
             // Players who left are forgotten; everyone else keeps whatever the answer said.
             players.retainAll(visible);
-            players.addAll(useBadlion);
+            players.addAll(withIcon);
             answers.answered(lookup);
             askedFor.clear();
             askedFor.addAll(visible);
             askedAt = now;
             backoff = MIN_BACKOFF_MS;
             nextAttempt = 0L;
-            LOGGER.debug("Badlion: asked about {} players, {} use it ({} known this server)",
-                    lookup.size(), useBadlion.size(), players.size());
+            LOGGER.debug("Badlion: asked about {} players, {} have a nametag icon ({} known this server)",
+                    lookup.size(), withIcon.size(), players.size());
         } catch (Exception e) {
             LOGGER.warn("Badlion lookup failed ({}), retrying in {}s", e.toString(), backoff / 1000);
             nextAttempt = now + backoff;

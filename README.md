@@ -34,7 +34,7 @@ This mod can be used standalone (it Pulls fabric-api) however its recomended to 
 
 Lunar, Dawn and LabyMod icons take the color the client reports for each player (Dawn by rank, for example), so they can look different in game. Every icon can be recolored, hidden or reordered in `/clienttag`.
 
-Badlion keeps an account's cosmetics rather than its session, so its icon marks players who *use* Badlion - they show up once they have at least one Badlion cosmetic equipped. A player who uses Badlion but has nothing equipped looks like everyone else, and there's no way to tell them apart. See [docs/badlion.md](docs/badlion.md) for how it works.
+The Badlion icon marks players with a Badlion nametag icon equipped - the icon Badlion itself draws next to their name. It can't mean "on Badlion right now": Badlion keeps an account's cosmetics rather than its session, and its gateway has no presence lookup to ask (see [docs/badlion.md](docs/badlion.md)).
 
 # Flagging Players
 

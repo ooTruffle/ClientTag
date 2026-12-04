@@ -52,11 +52,13 @@ public final class BadlionApi {
     private BadlionApi() {}
 
     /**
-     * The players, out of {@code players}, who have at least one Badlion cosmetic equipped.
-     * Blocking; call from a worker thread. Refreshes the JWT once if Badlion rejects it.
+     * The players, out of {@code players}, who have a Badlion nametag icon equipped - the one thing
+     * Badlion itself draws next to a name, and so the closest thing to "this player is on Badlion"
+     * that its API can say. Blocking; call from a worker thread. Refreshes the JWT once if Badlion
+     * rejects it.
      */
-    public static Set<UUID> playersWithCosmetics(UUID self, String name, List<UUID> players) throws Exception {
-        return parse(outfits(self, name, players), players);
+    public static Set<UUID> playersWithNametagIcons(UUID self, String name, List<UUID> players) throws Exception {
+        return nametagIcons(outfits(self, name, players), players);
     }
 
     /**
@@ -165,8 +167,13 @@ public final class BadlionApi {
         return parsed.getAsJsonObject();
     }
 
-    /** Keeps the players whose equip list isn't empty. */
-    private static Set<UUID> parse(JsonObject parsed, List<UUID> players) {
+    /**
+     * Keeps the players whose outfit includes a nametag icon: {@code BLC_NAMETAG_ICON} or
+     * {@code INSIDER_NAMETAG_ICON}. Any other cosmetic says much less - most Badlion users have a
+     * cape, equipped long ago - while an icon is the one Badlion draws beside a name, so this is
+     * what the icon in ClientTag stands for too.
+     */
+    private static Set<UUID> nametagIcons(JsonObject parsed, List<UUID> players) {
         final JsonElement results = parsed.get("d");
         if (results == null || !results.isJsonArray()) {
             return new HashSet<>();
@@ -180,8 +187,18 @@ public final class BadlionApi {
                 continue;
             }
             final JsonElement equipped = entry.getAsJsonObject().get("d");
-            if (equipped != null && equipped.isJsonArray() && equipped.getAsJsonArray().size() > 0) {
-                found.add(players.get(i));
+            if (equipped == null || !equipped.isJsonArray()) {
+                continue;
+            }
+            for (JsonElement cosmetic : equipped.getAsJsonArray()) {
+                if (!cosmetic.isJsonObject()) {
+                    continue;
+                }
+                final JsonElement type = cosmetic.getAsJsonObject().get("t");
+                if (type != null && type.isJsonPrimitive() && type.getAsString().endsWith("NAMETAG_ICON")) {
+                    found.add(players.get(i));
+                    break;
+                }
             }
         }
         return found;
