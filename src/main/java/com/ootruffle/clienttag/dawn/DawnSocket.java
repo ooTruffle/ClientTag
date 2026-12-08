@@ -49,6 +49,12 @@ public final class DawnSocket implements WebSocket.Listener {
          * A null or RANK_UNSPECIFIED rank means no logo.
          */
         void onRank(UUID mcUuid, String dawnId, String rank);
+
+        /**
+         * A player's equipped cosmetics (slot name to cosmetic slug), from a snapshot or a later
+         * equip change. Clientmetics reuses these so both mods share one Dawn session.
+         */
+        void onEquipped(UUID mcUuid, Map<String, String> equipped);
     }
 
     private final Listener listener;
@@ -209,8 +215,9 @@ public final class DawnSocket implements WebSocket.Listener {
                     onPlayer(snapshot.getAsJsonObject());
                 }
             }
+        } else if ("equipped".equals(kind)) {
+            onEquipped(payload);
         }
-        // "equipped" only carries cosmetics - nothing to do with the logo.
     }
 
     private void onPlayer(JsonObject player) {
@@ -219,6 +226,27 @@ public final class DawnSocket implements WebSocket.Listener {
         if (mcUuid != null || dawnId != null) {
             listener.onRank(mcUuid, dawnId, string(player, "rank"));
         }
+        // A snapshot carries the full outfit; an equip change comes as its own "equipped" event.
+        onEquipped(player);
+    }
+
+    /** {@code equipped}: { mc_uuid, equipped: { slot: cosmetic slug } }. */
+    private void onEquipped(JsonObject payload) {
+        final UUID mcUuid = parseUuid(string(payload, "mc_uuid"));
+        if (mcUuid == null || !payload.has("equipped") || !payload.get("equipped").isJsonObject()) {
+            return;
+        }
+        final Map<String, String> equipped = new LinkedHashMap<>();
+        for (Map.Entry<String, JsonElement> item : payload.getAsJsonObject("equipped").entrySet()) {
+            final JsonElement value = item.getValue();
+            if (value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isString()) {
+                final String slug = value.getAsString();
+                if (slug != null && !slug.isEmpty()) {
+                    equipped.put(item.getKey(), slug);
+                }
+            }
+        }
+        listener.onEquipped(mcUuid, equipped);
     }
 
     @Override

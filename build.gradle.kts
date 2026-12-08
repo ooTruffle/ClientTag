@@ -103,7 +103,7 @@ dependencies {
     // just that module so the icon font loads without Fabric API installed (Loader dedupes it
     // when Fabric API is there). Some versions of it need fabric-api-base too, which is tiny.
     sc.properties.getOrNull<String>("deps.fabric_api")?.let { fabricApiVersion ->
-        val resourceLoader = if (sc.current.parsed >= "1.21.10") "fabric-resource-loader-v1" else "fabric-resource-loader-v0"
+        val resourceLoader = if (sc.current.parsed >= "1.21.11") "fabric-resource-loader-v1" else "fabric-resource-loader-v0"
         for (module in arrayOf("fabric-api-base", resourceLoader)) {
             include(fabricApi.module(module, fabricApiVersion))
         }

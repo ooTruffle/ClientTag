@@ -11,7 +11,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import org.apache.logging.log4j.LogManager;
 
 /**
- * Shows Lunar Client, Badlion Client, Dawn Client, Essential, NoRiskClient, LabyMod, Alpine Client, CMClient, Velo Client and Cosmetica indicators next to the nametags of
+ * Shows Lunar Client, Badlion Client, Dawn Client, Essential, NoRiskClient, LabyMod, Alpine Client, CMClient, Velo Client, Solar Client and Cosmetica indicators next to the nametags of
  * players who are on those clients.
  * <p>
  * Everything is driven from mixins (client tick + nametag render); the Lunar, Dawn,
@@ -45,6 +45,7 @@ public final class ClientTag {
             Consent.askIfNeeded();
             return;
         }
+        Warmup.onClientTick();
         ClientTagUsers.onClientTick();
         WhoCommand.onClientTick();
         // A client we're running on draws its own indicators, and a second connection could disrupt its own.

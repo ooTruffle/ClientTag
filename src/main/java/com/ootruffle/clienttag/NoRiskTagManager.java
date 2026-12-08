@@ -128,7 +128,11 @@ public final class NoRiskTagManager {
                 EXECUTOR.execute(NoRiskTagManager::disconnect);
             }
         }
-        if (address == null || ++tickCounter < SYNC_INTERVAL_TICKS) {
+        if (address == null) {
+            Warmup.connect(Warmup.Service.NORISK, enabled, EXECUTOR, () -> NoRiskTagManager.ensureConnected());
+            return;
+        }
+        if (++tickCounter < SYNC_INTERVAL_TICKS) {
             return;
         }
         tickCounter = 0;

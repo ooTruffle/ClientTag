@@ -34,6 +34,7 @@
     "clienttag:build": "${build_target}"
   },
   "suggests": {
-    "oneconfigv1": ">=${oneconfig_version}"
+    "oneconfigv1": ">=${oneconfig_version}",
+    "clientmetics": "*"
   }
 }

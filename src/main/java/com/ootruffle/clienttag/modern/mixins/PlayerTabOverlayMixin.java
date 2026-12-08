@@ -18,7 +18,7 @@ public abstract class PlayerTabOverlayMixin {
         if (!ClientTagSettings.showInTab()) {
             return name;
         }
-        //? if >= 1.21.10 {
+        //? if >= 1.21.11 {
         return IconText.withIcons(info.getProfile().id(), name);
         //?} else
         /*return IconText.withIcons(info.getProfile().getId(), name);*/

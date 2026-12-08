@@ -7,6 +7,7 @@ import com.ootruffle.clienttag.render.ClientIcon;
 import com.ootruffle.clienttag.platform.Platform;
 import com.ootruffle.clienttag.platform.SessionJoins;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -47,6 +48,8 @@ public final class EssentialTagManager {
     private static final long STABLE_CONNECTION_MS = 300_000;
 
     private static final Set<UUID> iconUsers = ConcurrentHashMap.newKeySet();
+    /** Everyone's current slot -> cosmetic id map, so Clientmetics can reuse it for outfits. */
+    private static final Map<UUID, Map<String, String>> equippedByPlayer = new ConcurrentHashMap<>();
     private static final Answers answers = new Answers(3_000);
     private static final AtomicReference<Set<UUID>> pendingTracked = new AtomicReference<>();
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor(r -> {
@@ -99,7 +102,11 @@ public final class EssentialTagManager {
                 EXECUTOR.execute(EssentialTagManager::disconnect);
             }
         }
-        if (address == null || ++tickCounter < SYNC_INTERVAL_TICKS) {
+        if (address == null) {
+            Warmup.connect(Warmup.Service.ESSENTIAL, enabled, EXECUTOR, () -> EssentialTagManager.ensureConnected());
+            return;
+        }
+        if (++tickCounter < SYNC_INTERVAL_TICKS) {
             return;
         }
         tickCounter = 0;
@@ -133,6 +140,7 @@ public final class EssentialTagManager {
         }
         subscribed.clear();
         iconUsers.clear();
+        equippedByPlayer.clear();
         answers.clear();
     }
 
@@ -151,6 +159,7 @@ public final class EssentialTagManager {
         if (!removed.isEmpty()) {
             subscribed.removeAll(removed);
             removed.forEach(iconUsers::remove);
+            removed.forEach(equippedByPlayer::remove);
             answers.forget(removed);
             updateSubscription(removed, false);
         }
@@ -178,6 +187,9 @@ public final class EssentialTagManager {
 
     private static void onEquipped(UUID player, Map<String, String> equipped) {
         // Late answers for players who already left (or a previous server) don't count.
+        if (subscribed.contains(player)) {
+            equippedByPlayer.put(player, new HashMap<>(equipped));
+        }
         if (equipped.containsKey(ICON_SLOT) && subscribed.contains(player)) {
             iconUsers.add(player);
         } else {
@@ -186,6 +198,15 @@ public final class EssentialTagManager {
         if (subscribed.contains(player)) {
             answers.answered(player);
         }
+    }
+
+    /**
+     * This player's current Essential outfit (slot -> cosmetic id), or null if ClientTag doesn't
+     * know one. Shared with Clientmetics so both mods use one Essential connection.
+     */
+    public static Map<String, String> equipped(UUID player) {
+        final Map<String, String> outfit = player == null ? null : equippedByPlayer.get(player);
+        return outfit == null ? null : new HashMap<>(outfit);
     }
 
     /** Closes the socket; the next sync after the client is turned back on reconnects. */
@@ -197,6 +218,7 @@ public final class EssentialTagManager {
         }
         subscribed.clear();
         iconUsers.clear();
+        equippedByPlayer.clear();
         answers.clear();
     }
 
@@ -220,6 +242,7 @@ public final class EssentialTagManager {
             socket = null;
             subscribed.clear();
             iconUsers.clear();
+            equippedByPlayer.clear();
             answers.clear();
             scheduleRetry(now);
             return false;

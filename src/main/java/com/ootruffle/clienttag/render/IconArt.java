@@ -51,6 +51,7 @@ public final class IconArt {
         icons.put("alpine", IconArt::mountain);
         icons.put("cmclient", IconArt::cube);
         icons.put("velo", IconArt::chevron);
+        icons.put("solar", IconArt::sun);
         icons.put("clienttag", IconArt::nametag);
         icons.put("flagged", IconArt::warning);
         if (legacy) {
@@ -105,21 +106,24 @@ public final class IconArt {
         paint(pixels, (x, y) -> inDisc(x, y, 0.5, 0.5, 0.46) && !inDisc(x, y, 0.68, 0.36, 0.36));
     }
 
-    /** A paw print: a broad pad under four toe beans, for Badlion. */
+    /** A paw print, for Badlion: a rounded triangular pad under an arc of four tilted toe beans. */
     static void paw(int[] pixels) {
-        // The beans stay clear of the pad and of each other, so the 8px icon keeps its notches.
+        // {cx, cy, rx, ry, tilt in degrees}: the outer toes sit lower and lean outwards. The beans
+        // stay clear of the pad and of each other, so the 8px icon keeps its notches.
         final double[][] toes = {
-                {0.14, 0.29, 0.080, 0.130},
-                {0.38, 0.25, 0.083, 0.135},
-                {0.62, 0.25, 0.083, 0.135},
-                {0.86, 0.29, 0.080, 0.130},
+                {0.120, 0.43, 0.090, 0.125, -30},
+                {0.345, 0.19, 0.100, 0.140, -10},
+                {0.655, 0.19, 0.100, 0.140, 10},
+                {0.880, 0.43, 0.090, 0.125, 30},
         };
+        final double[] padXs = {0.50, 0.33, 0.67};
+        final double[] padYs = {0.60, 0.81, 0.81};
         paint(pixels, (x, y) -> {
-            if (inEllipse(x, y, 0.50, 0.72, 0.300, 0.195)) {
+            if (inRoundedPolygon(x, y, padXs, padYs, 0.15)) {
                 return true;
             }
             for (double[] toe : toes) {
-                if (inEllipse(x, y, toe[0], toe[1], toe[2], toe[3])) {
+                if (inRotatedEllipse(x, y, toe[0], toe[1], toe[2], toe[3], toe[4])) {
                     return true;
                 }
             }
@@ -140,6 +144,24 @@ public final class IconArt {
             for (double angle : new double[]{45, 90, 135}) {
                 final double dx = Math.cos(Math.toRadians(angle)), dy = -Math.sin(Math.toRadians(angle));
                 if (nearSegment(x, y, cx + dx * 0.37, cy + dy * 0.37, cx + dx * 0.52, cy + dy * 0.52, 0.065)) {
+                    return true;
+                }
+            }
+            return false;
+        });
+    }
+
+    /** A full sun, for Solar Client: a disc ringed by eight short rays (unlike Dawn's half sun on a horizon). */
+    static void sun(int[] pixels) {
+        final double c = 0.5;
+        paint(pixels, (x, y) -> {
+            if (inDisc(x, y, c, c, 0.22)) {
+                return true;
+            }
+            for (int i = 0; i < 8; i++) {
+                final double angle = Math.toRadians(45 * i);
+                final double dx = Math.cos(angle), dy = Math.sin(angle);
+                if (nearSegment(x, y, c + dx * 0.34, c + dy * 0.34, c + dx * 0.45, c + dy * 0.45, 0.055)) {
                     return true;
                 }
             }
@@ -256,6 +278,26 @@ public final class IconArt {
 
     private static boolean inEllipse(double x, double y, double cx, double cy, double rx, double ry) {
         return sq((x - cx) / rx) + sq((y - cy) / ry) <= 1;
+    }
+
+    /** Inside the polygon, or within {@code radius} of its outline: a polygon with rounded corners. */
+    private static boolean inRoundedPolygon(double x, double y, double[] xs, double[] ys, double radius) {
+        if (inPolygon(x, y, xs, ys)) {
+            return true;
+        }
+        for (int i = 0, j = xs.length - 1; i < xs.length; j = i++) {
+            if (nearSegment(x, y, xs[j], ys[j], xs[i], ys[i], radius)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** An ellipse turned clockwise by {@code degrees} about its centre. */
+    private static boolean inRotatedEllipse(double x, double y, double cx, double cy, double rx, double ry, double degrees) {
+        final double angle = Math.toRadians(degrees), cos = Math.cos(angle), sin = Math.sin(angle);
+        final double dx = x - cx, dy = y - cy;
+        return sq((dx * cos + dy * sin) / rx) + sq((dy * cos - dx * sin) / ry) <= 1;
     }
 
     /** Within {@code radius} of the segment (x1, y1)-(x2, y2), i.e. a line with round caps. */

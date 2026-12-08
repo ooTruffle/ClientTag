@@ -102,7 +102,11 @@ public final class AlpineTagManager {
                 EXECUTOR.execute(AlpineTagManager::disconnect);
             }
         }
-        if (address == null || ++tickCounter < SYNC_INTERVAL_TICKS) {
+        if (address == null) {
+            Warmup.connect(Warmup.Service.ALPINE, enabled, EXECUTOR, () -> AlpineTagManager.ensureConnected());
+            return;
+        }
+        if (++tickCounter < SYNC_INTERVAL_TICKS) {
             return;
         }
         tickCounter = 0;

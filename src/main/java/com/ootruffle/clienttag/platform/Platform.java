@@ -85,6 +85,9 @@ public interface Platform {
     /** The logged-in account's name. */
     String sessionName();
 
+    /** The logged-in account's access token; short placeholders mean an offline or dev session. */
+    String sessionToken();
+
     /** Tells Mojang's session server we're joining {@code serverId}, as a server join would. */
     void joinServer(String serverId) throws Exception;
 

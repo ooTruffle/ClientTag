@@ -102,7 +102,11 @@ public final class LunarTagManager {
                 EXECUTOR.execute(LunarTagManager::disconnect);
             }
         }
-        if (address == null || ++tickCounter < SYNC_INTERVAL_TICKS) {
+        if (address == null) {
+            Warmup.connect(Warmup.Service.LUNAR, enabled, EXECUTOR, () -> LunarTagManager.ensureConnected());
+            return;
+        }
+        if (++tickCounter < SYNC_INTERVAL_TICKS) {
             return;
         }
         tickCounter = 0;
@@ -220,6 +224,7 @@ public final class LunarTagManager {
 
         final Platform platform = Platform.get();
         final int gen = generation;
+        final boolean reused = LunarAuthenticator.hasCachedToken();
         try {
             final String jwt = LunarAuthenticator.fetchToken(platform.sessionId(), platform.sessionName(), SessionJoins::join);
             final LunarSocket connected = LunarSocket.connect(platform.sessionId(), platform.sessionName(), jwt, installationId());
@@ -239,6 +244,10 @@ public final class LunarTagManager {
             LOGGER.info("Connected to Lunar");
             return true;
         } catch (Exception e) {
+            if (reused) {
+                // The token we kept was refused: sign in again next time rather than retrying it.
+                LunarAuthenticator.invalidate();
+            }
             LOGGER.warn("Couldn't connect to Lunar ({}), retrying in {}s", e.toString(), backoff / 1000);
             scheduleRetry(now);
             return false;

@@ -29,12 +29,21 @@ This mod can be used standalone (it Pulls fabric-api) however its recomended to 
 | <img src="docs/icons/alpine.png" width="32" alt="Alpine Client"> | Alpine Client |
 | <img src="docs/icons/cmclient.png" width="32" alt="CMClient"> | CMClient |
 | <img src="docs/icons/velo.png" width="32" alt="Velo Client"> | Velo Client |
+| <img src="docs/icons/solar.png" width="32" alt="Solar Client"> | Solar Client (OneClient fork) |
 | <img src="docs/icons/clienttag.png" width="32" alt="ClientTag"> | ClientTag |
 | <img src="docs/icons/flagged.png" width="32" alt="Flagged"> | Flagged player (not a client, see [Flagging Players](#flagging-players)) |
 
 Lunar, Dawn and LabyMod icons take the color the client reports for each player (Dawn by rank, for example), so they can look different in game. Every icon can be recolored, hidden or reordered in `/clienttag`.
 
 The Badlion icon marks players with a Badlion nametag icon equipped - the icon Badlion itself draws next to their name. It can't mean "on Badlion right now": Badlion keeps an account's cosmetics rather than its session, and its gateway has no presence lookup to ask (see [docs/badlion.md](docs/badlion.md)).
+
+The Solar Client icon is similar: Solar's public lookup says which players have a Solar Client account - the players Solar itself draws its sun badge for - not who's on it right now.
+
+# Signing In
+
+Each client needs its own Mojang session join to look players up, and Mojang rate-limits those, so they are sent a few seconds apart. The connections are opened once the first-launch warning is accepted - from the title screen, before you join anything - so that queue is usually finished by the time you're on a server, instead of the last icon turning up half a minute later. They are opened in the order the icons are usually wanted (Lunar, Dawn, Essential, then the smaller clients), a few ticks apart, so a quick join sees those first. The ClientTag server connection still waits until you're on a server. Connections are kept across world changes, so switching servers needs no new sign-in.
+
+With [Clientmetics](https://github.com/ooTruffle/clientmetics) installed, this mod's Dawn connection also supplies the Dawn outfits Clientmetics draws, so both mods make one Dawn sign-in rather than two. Turning the Dawn icon off in `/clienttag` hands Dawn back to Clientmetics.
 
 # Flagging Players
 

@@ -106,7 +106,11 @@ public final class LabyModTagManager {
                 EXECUTOR.execute(LabyModTagManager::disconnect);
             }
         }
-        if (address == null || ++tickCounter < SYNC_INTERVAL_TICKS) {
+        if (address == null) {
+            Warmup.connect(Warmup.Service.LABYMOD, enabled, EXECUTOR, () -> LabyModTagManager.ensureConnected());
+            return;
+        }
+        if (++tickCounter < SYNC_INTERVAL_TICKS) {
             return;
         }
         tickCounter = 0;

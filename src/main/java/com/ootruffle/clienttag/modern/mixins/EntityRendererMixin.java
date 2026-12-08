@@ -8,7 +8,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-//? if >= 1.21.4 {
+//? if >= 1.21.11 {
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 //?} else {
 /*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -24,7 +24,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 @Mixin(EntityRenderer.class)
 public abstract class EntityRendererMixin {
 
-    //? if >= 1.21.4 {
+    //? if >= 1.21.11 {
     /** getNameTag fills the render state's nametag, which is extracted again every frame. */
     @ModifyReturnValue(method = "getNameTag", at = @At("RETURN"))
     private Component clienttag$addIcons(Component name, Entity entity) {

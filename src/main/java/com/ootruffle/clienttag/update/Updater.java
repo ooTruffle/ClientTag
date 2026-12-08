@@ -47,8 +47,8 @@ import org.apache.logging.log4j.Logger;
  *     the new jar where the old one was and deletes the old one.</li>
  * </ol>
  * A download that couldn't be installed stays pending and is tried again on the next exit. Off in
- * the dev environment (except {@code CLIENTTAG_UPDATER_TEST}), and when the mod isn't a plain
- * jar in a folder (nested in another jar, say).
+ * the dev environment (except {@code CLIENTTAG_UPDATER_TEST}), when the mod isn't a plain
+ * jar in a folder (nested in another jar, say), and when Mod Update Checker is installed.
  */
 public final class Updater {
 
@@ -90,6 +90,9 @@ public final class Updater {
     private static final boolean TEST = FabricLoader.getInstance().isDevelopmentEnvironment()
             && System.getenv("CLIENTTAG_UPDATER_TEST") != null;
 
+    /** Mod Update Checker handles updates for every mod, so this updater stays off alongside it. */
+    private static final boolean MOD_UPDATE_CHECKER = FabricLoader.getInstance().isModLoaded("modupdatechecker");
+
     private static volatile Release available;
     private static boolean checked;
     private static boolean asked;
@@ -111,6 +114,10 @@ public final class Updater {
         }
         if (!checked) {
             checked = true;
+            if (MOD_UPDATE_CHECKER && !TEST) {
+                LOGGER.info("Mod Update Checker is installed; leaving ClientTag updates to it");
+                return;
+            }
             if (!ownJar().isPresent() || buildTarget() == null) {
                 return;
             }

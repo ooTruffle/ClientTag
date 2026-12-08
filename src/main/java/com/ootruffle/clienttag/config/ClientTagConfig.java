@@ -56,7 +56,7 @@ public final class ClientTagConfig extends Config {
     @Switch(title = "Share Spotted Clients", description = "Tell the ClientTag server which clients you've seen other players on, for its statistics of which clients people use.", subcategory = "ClientTag Server")
     public boolean shareSeen = true;
 
-    @Switch(title = "Check for Updates", description = "Look for a newer ClientTag on GitHub when the game starts, and offer to install it.", subcategory = "Updates")
+    @Switch(title = "Check for Updates", description = "Look for a newer ClientTag on GitHub when the game starts, and offer to install it. Off while Mod Update Checker is installed, which handles it instead.", subcategory = "Updates")
     public boolean checkForUpdates = true;
 
     @Switch(title = "Show Lunar Client", category = "Lunar Client")
@@ -129,6 +129,13 @@ public final class ClientTagConfig extends Config {
     public boolean veloCustomColor = false;
     @Color(title = "Color", category = "Other Clients", subcategory = "Velo Client", alpha = false)
     public PolyColor veloColor = new PolyColor(0xFF4DA6FF);
+
+    @Switch(title = "Show Solar Client", description = "Solar keeps accounts, not sessions, so this marks players who use Solar Client.", category = "Other Clients", subcategory = "Solar Client")
+    public boolean solarEnabled = true;
+    @Switch(title = "Custom Color", description = "Use another color than yellow for the Solar sun.", category = "Other Clients", subcategory = "Solar Client")
+    public boolean solarCustomColor = false;
+    @Color(title = "Color", category = "Other Clients", subcategory = "Solar Client", alpha = false)
+    public PolyColor solarColor = new PolyColor(0xFFFFC21A);
 
     @Switch(title = "Show ClientTag", description = "For ClientTag users who chose to show it, or aren't on any other client. Needs the ClientTag server.", category = "ClientTag")
     public boolean clientTagEnabled = true;

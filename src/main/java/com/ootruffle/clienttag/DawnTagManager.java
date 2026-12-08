@@ -7,6 +7,8 @@ import com.ootruffle.clienttag.render.ClientIcon;
 import com.ootruffle.clienttag.platform.Platform;
 import com.ootruffle.clienttag.platform.SessionJoins;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -46,6 +48,10 @@ public final class DawnTagManager {
     private static final long STABLE_CONNECTION_MS = 300_000;
 
     private static final Map<UUID, Integer> dawnColors = new ConcurrentHashMap<>();
+    /** Everyone's current slot -> cosmetic slug map, so Clientmetics can reuse this one session. */
+    private static final Map<UUID, Map<String, String>> equippedByPlayer = new ConcurrentHashMap<>();
+    /** Players Clientmetics asked us to track for its own rendering, on top of ours. */
+    private static final AtomicReference<Set<UUID>> extraTracked = new AtomicReference<>(Collections.emptySet());
     private static final Answers answers = new Answers(3_000);
     private static final AtomicReference<Set<UUID>> pendingTracked = new AtomicReference<>();
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor(r -> {
@@ -61,7 +67,7 @@ public final class DawnTagManager {
 
     // Background thread only.
     private static boolean active;
-    private static DawnSocket socket;
+    private static volatile DawnSocket socket;
     private static long connectedAt;
     private static long tokenExpiresAt;
     private static long lastResync;
@@ -84,6 +90,31 @@ public final class DawnTagManager {
         return color == null || ClientTagUsers.hides(uuid, ClientIcon.DAWN) ? null : color;
     }
 
+    /**
+     * Whether this manager keeps a Dawn session up, which is what lets Clientmetics leave Dawn to
+     * it instead of signing in a second time. False when the Dawn icon is turned off in the
+     * settings (or this game is running on Dawn itself), so Clientmetics then opens its own.
+     */
+    public static boolean sharesSession() {
+        // A game running on Dawn itself keeps its own connection, so ours is never opened.
+        return ClientTagSettings.isEnabled(ClientIcon.DAWN) && !NativeClients.isRunning(ClientIcon.DAWN);
+    }
+
+    /**
+     * Players Clientmetics wants tracked for its own rendering - including yourself, which we never
+     * track for the icon - so one Dawn session serves both mods. Replaced on every call.
+     */
+    public static void trackAlso(Collection<UUID> players) {
+        extraTracked.set(players == null || players.isEmpty()
+                ? Collections.emptySet() : new HashSet<>(players));
+    }
+
+    /** This player's current Dawn outfit (slot -> cosmetic slug), or null if Dawn hasn't sent one. */
+    public static Map<String, String> equipped(UUID player) {
+        final Map<String, String> outfit = player == null ? null : equippedByPlayer.get(player);
+        return outfit == null ? null : new HashMap<>(outfit);
+    }
+
     public static void onClientTick() {
         final Platform platform = Platform.get();
         // Turned off in the settings: leave the server as far as this client knows, then disconnect.
@@ -101,7 +132,11 @@ public final class DawnTagManager {
                 EXECUTOR.execute(DawnTagManager::disconnect);
             }
         }
-        if (address == null || ++tickCounter < SYNC_INTERVAL_TICKS) {
+        if (address == null) {
+            Warmup.connect(Warmup.Service.DAWN, enabled, EXECUTOR, () -> DawnTagManager.ensureConnected());
+            return;
+        }
+        if (++tickCounter < SYNC_INTERVAL_TICKS) {
             return;
         }
         tickCounter = 0;
@@ -114,6 +149,13 @@ public final class DawnTagManager {
         }
         platform.forEachWorldPlayer((uuid, textures) -> addTracked(tracked, uuid, self));
         platform.forEachTabListPlayer((uuid, textures) -> addTracked(tracked, uuid, self));
+        // Clientmetics' own render set goes in as asked: it includes yourself, and it doesn't
+        // apply our icon rules (which would drop the players it wants outfits for).
+        for (UUID uuid : extraTracked.get()) {
+            if (uuid != null && uuid.version() == 4 && tracked.size() < MAX_TRACKED) {
+                tracked.add(uuid);
+            }
+        }
         // Coalesce: if the background thread is still busy (e.g. connecting), the newest snapshot wins.
         if (pendingTracked.getAndSet(tracked) == null) {
             EXECUTOR.execute(DawnTagManager::sync);
@@ -136,6 +178,7 @@ public final class DawnTagManager {
         sent.clear();
         dawnIds.clear();
         dawnColors.clear();
+        equippedByPlayer.clear();
         answers.clear();
     }
 
@@ -158,6 +201,7 @@ public final class DawnTagManager {
         }
         sent.removeAll(removed);
         removed.forEach(dawnColors::remove);
+        removed.forEach(equippedByPlayer::remove);
         answers.forget(removed);
 
         final List<UUID> added = new ArrayList<>();
@@ -216,6 +260,18 @@ public final class DawnTagManager {
         }
     }
 
+    /** Keeps a player's outfit for Clientmetics; only for players we actually asked Dawn about. */
+    private static void onEquipped(UUID mcUuid, Map<String, String> equipped) {
+        if (mcUuid == null || !sent.contains(mcUuid)) {
+            return;
+        }
+        if (equipped.isEmpty()) {
+            equippedByPlayer.remove(mcUuid);
+        } else {
+            equippedByPlayer.put(mcUuid, new HashMap<>(equipped));
+        }
+    }
+
     /** Logo color per rank, as the real client picks it; null means no logo. */
     static Integer rankColor(String rank) {
         if (rank == null || rank.isEmpty() || rank.equals("RANK_UNSPECIFIED")) {
@@ -250,6 +306,7 @@ public final class DawnTagManager {
         sent.clear();
         dawnIds.clear();
         dawnColors.clear();
+        equippedByPlayer.clear();
         answers.clear();
     }
 
@@ -290,6 +347,11 @@ public final class DawnTagManager {
                 @Override
                 public void onRank(UUID mcUuid, String dawnId, String rank) {
                     EXECUTOR.execute(() -> DawnTagManager.onRank(mcUuid, dawnId, rank));
+                }
+
+                @Override
+                public void onEquipped(UUID mcUuid, Map<String, String> equipped) {
+                    EXECUTOR.execute(() -> DawnTagManager.onEquipped(mcUuid, equipped));
                 }
             });
             connectedAt = System.currentTimeMillis();

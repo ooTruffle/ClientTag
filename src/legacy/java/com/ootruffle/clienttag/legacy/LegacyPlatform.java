@@ -143,6 +143,11 @@ final class LegacyPlatform implements Platform {
     }
 
     @Override
+    public String sessionToken() {
+        return Minecraft.getMinecraft().getSession().getToken();
+    }
+
+    @Override
     public void joinServer(String serverId) throws Exception {
         final Minecraft mc = Minecraft.getMinecraft();
         mc.getSessionService().joinServer(mc.getSession().getProfile(), mc.getSession().getToken(), serverId);

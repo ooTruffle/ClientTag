@@ -21,7 +21,7 @@ plugins {
 }
 
 /** Every Minecraft version OneConfig ships for: 1.8.9 on Ornithe, the rest on Fabric. */
-val supportedVersions = listOf("1.8.9", "1.21.1", "1.21.4", "1.21.5", "1.21.8", "1.21.10", "1.21.11", "26.1", "26.2", "26.3")
+val supportedVersions = listOf("1.8.9", "1.21.1", "1.21.11", "26.1", "26.2", "26.3")
 
 /** The version the sources are checked in as - must match `stonecutter active` in stonecutter.gradle.kts. */
 val vcs = "26.3"

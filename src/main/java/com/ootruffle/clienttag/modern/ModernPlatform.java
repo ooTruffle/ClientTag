@@ -66,7 +66,7 @@ final class ModernPlatform implements Platform {
             return;
         }
         // GameProfile became a record in authlib 7.
-        //? if >= 1.21.10 {
+        //? if >= 1.21.11 {
         final UUID uuid = profile.id();
         final Iterable<Property> textures = profile.properties().get("textures");
         //?} else {
@@ -104,7 +104,7 @@ final class ModernPlatform implements Platform {
         if (profile == null) {
             return;
         }
-        //? if >= 1.21.10 {
+        //? if >= 1.21.11 {
         final UUID uuid = profile.id();
         final String name = profile.name();
         //?} else {
@@ -143,9 +143,14 @@ final class ModernPlatform implements Platform {
     }
 
     @Override
+    public String sessionToken() {
+        return Minecraft.getInstance().getUser().getAccessToken();
+    }
+
+    @Override
     public void joinServer(String serverId) throws Exception {
         final Minecraft mc = Minecraft.getInstance();
-        //? if >= 1.21.10 {
+        //? if >= 1.21.11 {
         mc.services().sessionService().joinServer(mc.getUser().getProfileId(), mc.getUser().getAccessToken(), serverId);
         //?} else
         /*mc.getMinecraftSessionService().joinServer(mc.getUser().getProfileId(), mc.getUser().getAccessToken(), serverId);*/

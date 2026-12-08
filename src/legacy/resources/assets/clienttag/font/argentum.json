@@ -12,6 +12,7 @@
     {"type": "bitmap", "file": "clienttag:font/flagged.png", "ascent": 7, "height": 8, "chars": ["\uE708"]},
     {"type": "bitmap", "file": "clienttag:font/alpine.png", "ascent": 7, "height": 8, "chars": ["\uE709"]},
     {"type": "bitmap", "file": "clienttag:font/cmclient.png", "ascent": 7, "height": 8, "chars": ["\uE70A"]},
-    {"type": "bitmap", "file": "clienttag:font/velo.png", "ascent": 7, "height": 8, "chars": ["\uE70B"]}
+    {"type": "bitmap", "file": "clienttag:font/velo.png", "ascent": 7, "height": 8, "chars": ["\uE70B"]},
+    {"type": "bitmap", "file": "clienttag:font/solar.png", "ascent": 7, "height": 8, "chars": ["\uE70D"]}
   ]
 }

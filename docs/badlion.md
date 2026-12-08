@@ -23,6 +23,22 @@ A player who is a ClientTag user is a separate question, and one ClientTag can a
 ClientTag server reports which clients they're really on, so their Badlion icon is hidden unless
 Badlion is among them.
 
+## Showing your own icon to Badlion users
+
+The icon a Badlion user sees beside your name is the one equipped on your account, and only Badlion
+can change it: its gateway routes the read (`HasCosmeticBulk`) and nothing that writes, so no mod
+can equip anything for you. Equip one once and it stays on the account:
+
+1. Open the Badlion Client launcher and sign in with the account you play on.
+2. Go to **Cosmetics → Nametag Icons** - the in-game Badlion menu (Right Shift by default) has the
+   same tab.
+3. Equip **BLC Icon** (free on every Badlion account), or an Insider icon if you have Insider.
+
+That is account state rather than session state, so it keeps applying when you play Fabric or
+vanilla, and every Badlion user sees it next to your name from then on. It is also exactly what
+ClientTag's own icon follows, so the two agree: equip an icon and Badlion users see theirs,
+ClientTag users see the paw.
+
 ## Finding players
 
 1. **A JWT.** Badlion's launcher gets one by asking Lunar's authenticator for a token with the

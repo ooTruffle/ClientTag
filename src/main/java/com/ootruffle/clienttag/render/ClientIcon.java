@@ -15,6 +15,7 @@ import com.ootruffle.clienttag.NativeClients;
 import com.ootruffle.clienttag.NoRiskTagManager;
 import com.ootruffle.clienttag.OneConfigCompat;
 import com.ootruffle.clienttag.OneConfigTagManager;
+import com.ootruffle.clienttag.SolarTagManager;
 import com.ootruffle.clienttag.VeloTagManager;
 import com.ootruffle.clienttag.config.ClientTagSettings;
 import java.util.ArrayList;
@@ -34,9 +35,9 @@ import java.util.function.Predicate;
  * {@link com.ootruffle.clienttag.config.ClientTagConfig} (named after {@link Spec#config}), and its
  * glyph in assets/clienttag/font/icons.json (plus {@link IconArt#main} if it's drawn in code).
  * <p>
- * Lunar, Dawn, Essential, NoRisk, LabyMod, Badlion, Alpine, CMClient and Velo icons are generated in code rather than shipped as
+ * Lunar, Dawn, Essential, NoRisk, LabyMod, Badlion, Alpine, CMClient, Velo and Solar icons are generated in code rather than shipped as
  * assets, so none of those clients' artwork is used: Lunar gets a crescent moon, Dawn a rising sun,
- * Essential a sparkle, NoRisk a lightning bolt, LabyMod a wolf head, Badlion a paw print, Alpine a mountain, CMClient a cube, Velo a chevron,
+ * Essential a sparkle, NoRisk a lightning bolt, LabyMod a wolf head, Badlion a paw print, Alpine a mountain, CMClient a cube, Velo a chevron, Solar a full sun,
  * and ClientTag itself a name tag.
  * The last entry, {@link #FLAGGED}, isn't a client at all but the warning triangle for players
  * the user flagged locally, so it can be ordered, hidden and recolored like the rest.
@@ -140,6 +141,15 @@ public enum ClientIcon {
             .answered(VeloTagManager::hasAnswered)
             .config("velo", "Not running on Velo Client")
             .runningWhen(() -> NativeClients.anyMod("velo-client"))),
+    // Solar Client is a OneClient fork; its bundled mod keeps the project's earlier id, "rclient".
+    SOLAR(new Spec("solar", "Solar Client", '')
+            .color(SolarTagManager::getSolarColor)
+            .preview(0xFFC21A)
+            .art(IconArt::sun)
+            .tick(SolarTagManager::onClientTick)
+            .answered(SolarTagManager::hasAnswered)
+            .config("solar", "Not running on Solar Client")
+            .runningWhen(() -> NativeClients.anyMod("rclient"))),
     // ClientTag is never "running natively" from its own point of view, and ClientTagUsers is
     // ticked by ClientTag itself, since it also tells the other managers who to hide.
     CLIENTTAG(new Spec("clienttag", "ClientTag", '\uE006')

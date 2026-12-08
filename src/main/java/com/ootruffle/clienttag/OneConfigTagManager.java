@@ -102,7 +102,11 @@ public final class OneConfigTagManager {
                 EXECUTOR.execute(OneConfigTagManager::disconnect);
             }
         }
-        if (address == null || ++tickCounter < SYNC_INTERVAL_TICKS) {
+        if (address == null) {
+            Warmup.connect(Warmup.Service.POLYPLUS, enabled, EXECUTOR, () -> OneConfigTagManager.ensureConnected());
+            return;
+        }
+        if (++tickCounter < SYNC_INTERVAL_TICKS) {
             return;
         }
         tickCounter = 0;

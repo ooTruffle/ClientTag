@@ -6,10 +6,8 @@ import java.util.UUID;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
-//? if >= 1.21.10 {
-import net.minecraft.network.chat.FontDescription;
-//?}
 //? if >= 1.21.11 {
+import net.minecraft.network.chat.FontDescription;
 import net.minecraft.resources.Identifier;
 //?} else
 /*import net.minecraft.resources.ResourceLocation;*/
@@ -23,9 +21,7 @@ public final class IconText {
 
     //? if >= 1.21.11 {
     private static final Style FONT = Style.EMPTY.withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath("clienttag", "icons")));
-    //?} elif >= 1.21.10 {
-    /*private static final Style FONT = Style.EMPTY.withFont(new FontDescription.Resource(ResourceLocation.fromNamespaceAndPath("clienttag", "icons")));
-    *///?} else
+    //?} else
     /*private static final Style FONT = Style.EMPTY.withFont(ResourceLocation.fromNamespaceAndPath("clienttag", "icons"));*/
     /** A 2px space glyph in the icon font, between the icons and the name. */
     private static final String GAP = "";
