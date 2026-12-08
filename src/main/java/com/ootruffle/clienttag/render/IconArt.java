@@ -228,11 +228,20 @@ public final class IconArt {
                 || nearSegment(x, y, 0.85, 0.17, 0.5, 0.82, 0.12));
     }
 
-    /** A luggage-style name tag pointing left, with a hole punched near the point. */
+    /**
+     * A name tag plate: a rounded bar with a diamond badge and a name line cut out. It's the
+     * OneConfig icon (assets/clienttag/oneconfig_icon.svg) filled in, as its thin outlines blur
+     * away at 8px.
+     */
     static void nametag(int[] pixels) {
-        final double[] xs = {0.04, 0.30, 0.96, 0.96, 0.30};
-        final double[] ys = {0.50, 0.20, 0.20, 0.80, 0.80};
-        paint(pixels, (x, y) -> inPolygon(x, y, xs, ys) && !inDisc(x, y, 0.27, 0.50, 0.08));
+        // Rounding this inset rectangle by 0.17 grows the plate to 0.02-0.98 by 0.20-0.80.
+        final double[] plateXs = {0.19, 0.81, 0.81, 0.19};
+        final double[] plateYs = {0.37, 0.37, 0.63, 0.63};
+        final double[] badgeXs = {0.30, 0.45, 0.30, 0.15};
+        final double[] badgeYs = {0.35, 0.50, 0.65, 0.50};
+        paint(pixels, (x, y) -> inRoundedPolygon(x, y, plateXs, plateYs, 0.17)
+                && !inPolygon(x, y, badgeXs, badgeYs)
+                && !nearSegment(x, y, 0.56, 0.50, 0.80, 0.50, 0.065));
     }
 
     /** A warning sign: a triangle standing on its base, with an exclamation mark cut out. */
