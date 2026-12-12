@@ -49,8 +49,9 @@ public final class LunarSocket {
 
     private final WsConnection ws;
     private final AtomicInteger nextId = new AtomicInteger(1);
-    private final Map<String, CompletableFuture<ProtoMessage>> pending = new ConcurrentHashMap<>();
+    private final Map<String, CompletableFuture<byte[]>> pending = new ConcurrentHashMap<>();
     private volatile Consumer<Entry> logoHandler;
+    private volatile Consumer<byte[]> rawPushHandler;
 
     private LunarSocket(WsConnection ws) {
         this.ws = ws;
@@ -84,13 +85,23 @@ public final class LunarSocket {
         this.logoHandler = handler;
     }
 
+    /** Called with every push's raw {@code google.protobuf.Any}, whatever its type (for Clientmetics). */
+    public void onRawPush(Consumer<byte[]> handler) {
+        this.rawPushHandler = handler;
+    }
+
     public CompletableFuture<ProtoMessage> call(String service, String method, ProtoWriter body) {
+        return callRaw(service, method, body == null ? null : body.toByteArray()).thenApply(ProtoMessage::parse);
+    }
+
+    /** One RPC with an already-encoded request; completes with the raw response body (empty if none). */
+    public CompletableFuture<byte[]> callRaw(String service, String method, byte[] body) {
         final String id = String.valueOf(nextId.getAndIncrement());
         final ProtoWriter frame = new ProtoWriter().string(1, id).string(2, service).string(3, method);
         if (body != null) {
-            frame.message(4, body);
+            frame.bytes(4, body);
         }
-        final CompletableFuture<ProtoMessage> future = new CompletableFuture<>();
+        final CompletableFuture<byte[]> future = new CompletableFuture<>();
         pending.put(id, future);
         ws.send(frame.toByteArray());
         return future.orTimeout(CALL_TIMEOUT_MS, TimeUnit.MILLISECONDS)
@@ -132,6 +143,10 @@ public final class LunarSocket {
         }
         final ProtoMessage any = msg.message(2);
         if (any != null) {
+            final Consumer<byte[]> raw = rawPushHandler;
+            if (raw != null) {
+                raw.accept(msg.bytes(2));
+            }
             onPush(any);
             return;
         }
@@ -139,17 +154,17 @@ public final class LunarSocket {
         if (response == null) {
             return;
         }
-        final CompletableFuture<ProtoMessage> future = pending.get(response.string(1));
+        final CompletableFuture<byte[]> future = pending.get(response.string(1));
         if (future == null) {
             return;
         }
         // Only field 2 (the body) has been seen on success; anything else is treated as an error.
         if (response.has(2)) {
-            future.complete(ProtoMessage.parse(response.bytes(2)));
+            future.complete(response.bytes(2));
         } else if (response.fieldNumbers().size() > 1) {
             future.completeExceptionally(new IOException("call failed, response fields " + response.fieldNumbers()));
         } else {
-            future.complete(ProtoMessage.EMPTY);
+            future.complete(new byte[0]);
         }
     }
 

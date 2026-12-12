@@ -19,7 +19,8 @@ import java.util.stream.Collectors;
  *     <li>Mojang session server join with a random 32-letter server ID</li>
  *     <li>{@code POST /account/login?server_id=...&username=...&...} -> { token }</li>
  * </ol>
- * The client fields identify this mod as itself rather than as PolyPlus.
+ * The client fields identify this mod as itself rather than as PolyPlus. Gala Client's backend
+ * takes the same login (see {@link OneConfigSocket.Endpoint}).
  */
 public final class OneConfigAuthenticator {
 
@@ -38,7 +39,7 @@ public final class OneConfigAuthenticator {
 
     private OneConfigAuthenticator() {}
 
-    public static String fetchToken(String name, String clientVersion, String minecraftVersion, SessionJoiner joiner) throws Exception {
+    public static String fetchToken(OneConfigSocket.Endpoint endpoint, String name, String clientVersion, String minecraftVersion, SessionJoiner joiner) throws Exception {
         final String serverId = serverId();
         joiner.join(serverId);
 
@@ -55,7 +56,7 @@ public final class OneConfigAuthenticator {
                 .map(e -> encode(e.getKey()) + "=" + encode(e.getValue()))
                 .collect(Collectors.joining("&"));
 
-        final HttpRequest request = HttpRequest.newBuilder(URI.create(OneConfigSocket.API_URL + "/account/login?" + query))
+        final HttpRequest request = HttpRequest.newBuilder(URI.create(endpoint.apiUrl + "/account/login?" + query))
                 .timeout(TIMEOUT)
                 .header("Accept", "application/json")
                 .POST(HttpRequest.BodyPublishers.noBody())
@@ -67,7 +68,7 @@ public final class OneConfigAuthenticator {
         }
         final String token = OneConfigSocket.string(OneConfigSocket.parseObject(response.body()), "token");
         if (token == null || token.isEmpty()) {
-            throw new IOException("PolyPlus did not issue a token");
+            throw new IOException(endpoint.name + " did not issue a token");
         }
         return token;
     }

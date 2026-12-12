@@ -17,10 +17,12 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import net.fabricmc.loader.api.FabricLoader;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -62,9 +64,12 @@ public final class LunarTagManager {
     private static boolean wasEnabled = true;
     private static int tickCounter;
 
-    // Background thread only (generation is also read by response callbacks).
+    // Background thread only (generation is also read by response callbacks; socket and
+    // connection by Clientmetics).
     private static boolean active;
-    private static LunarSocket socket;
+    private static volatile LunarSocket socket;
+    private static volatile int connection;
+    private static volatile Consumer<byte[]> sharedPush;
     private static long connectedAt;
     private static final Set<UUID> asked = new HashSet<>();
     private static long nextConnectAttempt;
@@ -83,6 +88,43 @@ public final class LunarTagManager {
     /** Whether Lunar has said if this player is on it, since we joined this server. */
     public static boolean hasAnswered(UUID uuid) {
         return answers.has(uuid);
+    }
+
+    /**
+     * Whether ClientTag keeps the account's Lunar socket up, so Clientmetics can make its calls on it
+     * instead of opening a second one (Lunar allows one per account and closes the other with 1013).
+     */
+    public static boolean sharesSession() {
+        return ClientTagSettings.isEnabled(ClientIcon.LUNAR) && Consent.accepted();
+    }
+
+    /** An id for the open socket, which changes on every reconnect; 0 while it isn't open. */
+    public static int connection() {
+        final LunarSocket s = socket;
+        return s != null && s.isOpen() ? connection : 0;
+    }
+
+    /** Opens the socket now if it isn't (from a singleplayer world, say), subject to the retry backoff. */
+    public static void connectNow() {
+        if (sharesSession()) {
+            EXECUTOR.execute(() -> ensureConnected());
+        }
+    }
+
+    /** One RPC on the shared socket, request and response body already encoded; fails if it isn't open. */
+    public static CompletableFuture<byte[]> call(String service, String method, byte[] body) {
+        final LunarSocket s = socket;
+        if (s == null || !s.isOpen()) {
+            final CompletableFuture<byte[]> failed = new CompletableFuture<>();
+            failed.completeExceptionally(new java.io.IOException("ClientTag's Lunar socket isn't open"));
+            return failed;
+        }
+        return s.callRaw(service, method, body);
+    }
+
+    /** Receives every push on the shared socket as a raw {@code google.protobuf.Any}. Replaces the last one. */
+    public static void onPush(Consumer<byte[]> listener) {
+        sharedPush = listener;
     }
 
     public static void onClientTick() {
@@ -234,11 +276,18 @@ public final class LunarTagManager {
                         onLogo(entry);
                     }
                 });
+                connected.onRawPush(raw -> {
+                    final Consumer<byte[]> listener = sharedPush;
+                    if (listener != null) {
+                        listener.accept(raw);
+                    }
+                });
                 connected.login();
             } catch (Exception e) {
                 connected.close();
                 throw e;
             }
+            connection++;
             socket = connected;
             connectedAt = System.currentTimeMillis();
             LOGGER.info("Connected to Lunar");

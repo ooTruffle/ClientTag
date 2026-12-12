@@ -22,7 +22,7 @@ public final class Warmup {
 
     /** The order connections are opened in: the icons players notice first go first. */
     public enum Service {
-        LUNAR, DAWN, ESSENTIAL, LABYMOD, NORISK, ALPINE, POLYPLUS
+        LUNAR, DAWN, ESSENTIAL, LABYMOD, NORISK, ALPINE, POLYPLUS, GALA
     }
 
     /** A Microsoft session token is long; offline and dev sessions use a short placeholder. */

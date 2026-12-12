@@ -1,8 +1,8 @@
 mod.id = "clienttag"
 mod.name = "ClientTag"
 mod.group = "com.ootruffle.clienttag"
-mod.version = "1.2.11"
-mod.description = "Shows Lunar Client, Badlion Client, Dawn Client, Essential, NoRiskClient, LabyMod, Alpine Client, CMClient, Velo Client, Solar Client and OneClient indicators next to the nametags of other players who are using those clients."
+mod.version = "1.2.12"
+mod.description = "Shows Lunar Client, Badlion Client, Dawn Client, Essential, NoRiskClient, LabyMod, Alpine Client, CMClient, Velo Client, Solar Client, Gala Client and OneClient indicators next to the nametags of other players who are using those clients."
 
 deps.fabric_loader = "0.19.5"
 deps.oneconfig = "1.9.5"

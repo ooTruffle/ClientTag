@@ -137,6 +137,13 @@ public final class ClientTagConfig extends Config {
     @Color(title = "Color", category = "Other Clients", subcategory = "Solar Client", alpha = false)
     public PolyColor solarColor = new PolyColor(0xFFFFC21A);
 
+    @Switch(title = "Show Gala Client", description = "Gala Client is a rebranded PolyPlus with its own servers; this marks players online on Gala.", category = "Other Clients", subcategory = "Gala Client")
+    public boolean galaEnabled = true;
+    @Switch(title = "Custom Color", description = "Use another color than purple for the Gala G.", category = "Other Clients", subcategory = "Gala Client")
+    public boolean galaCustomColor = false;
+    @Color(title = "Color", category = "Other Clients", subcategory = "Gala Client", alpha = false)
+    public PolyColor galaColor = new PolyColor(0xFF9E5BFF);
+
     @Switch(title = "Show ClientTag", description = "For ClientTag users who chose to show it, or aren't on any other client. Needs the ClientTag server.", category = "ClientTag")
     public boolean clientTagEnabled = true;
     @Switch(title = "Custom Color", description = "Use one color for everyone instead of the color the ClientTag server gives each player.", category = "ClientTag")

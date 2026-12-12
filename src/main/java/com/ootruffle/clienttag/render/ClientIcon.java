@@ -8,6 +8,7 @@ import com.ootruffle.clienttag.CosmeticaTagManager;
 import com.ootruffle.clienttag.DawnTagManager;
 import com.ootruffle.clienttag.DebugTags;
 import com.ootruffle.clienttag.EssentialTagManager;
+import com.ootruffle.clienttag.GalaTagManager;
 import com.ootruffle.clienttag.LabyModTagManager;
 import com.ootruffle.clienttag.LocalFlags;
 import com.ootruffle.clienttag.LunarTagManager;
@@ -35,9 +36,9 @@ import java.util.function.Predicate;
  * {@link com.ootruffle.clienttag.config.ClientTagConfig} (named after {@link Spec#config}), and its
  * glyph in assets/clienttag/font/icons.json (plus {@link IconArt#main} if it's drawn in code).
  * <p>
- * Lunar, Dawn, Essential, NoRisk, LabyMod, Badlion, Alpine, CMClient, Velo and Solar icons are generated in code rather than shipped as
+ * Lunar, Dawn, Essential, NoRisk, LabyMod, Badlion, Alpine, CMClient, Velo, Solar and Gala icons are generated in code rather than shipped as
  * assets, so none of those clients' artwork is used: Lunar gets a crescent moon, Dawn a rising sun,
- * Essential a sparkle, NoRisk a lightning bolt, LabyMod a wolf head, Badlion a paw print, Alpine a mountain, CMClient a cube, Velo a chevron, Solar a full sun,
+ * Essential a sparkle, NoRisk a lightning bolt, LabyMod a wolf head, Badlion a paw print, Alpine a mountain, CMClient a cube, Velo a chevron, Solar a full sun, Gala a "G",
  * and ClientTag itself a name tag.
  * The last entry, {@link #FLAGGED}, isn't a client at all but the warning triangle for players
  * the user flagged locally, so it can be ordered, hidden and recolored like the rest.
@@ -150,6 +151,15 @@ public enum ClientIcon {
             .answered(SolarTagManager::hasAnswered)
             .config("solar", "Not running on Solar Client")
             .runningWhen(() -> NativeClients.anyMod("rclient"))),
+    // Gala Client is PolyPlus rebranded, still under the "polyplus" mod id (see OneConfigCompat).
+    GALA(new Spec("gala", "Gala Client", '')
+            .color(GalaTagManager::getGalaColor)
+            .preview(0x9E5BFF)
+            .art(IconArt::letterG)
+            .tick(GalaTagManager::onClientTick)
+            .answered(GalaTagManager::hasAnswered)
+            .config("gala", "Not running on Gala Client")
+            .runningWhen(OneConfigCompat::isGalaInstalled)),
     // ClientTag is never "running natively" from its own point of view, and ClientTagUsers is
     // ticked by ClientTag itself, since it also tells the other managers who to hide.
     CLIENTTAG(new Spec("clienttag", "ClientTag", '\uE006')

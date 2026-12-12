@@ -52,6 +52,7 @@ public final class IconArt {
         icons.put("cmclient", IconArt::cube);
         icons.put("velo", IconArt::chevron);
         icons.put("solar", IconArt::sun);
+        icons.put("gala", IconArt::letterG);
         icons.put("clienttag", IconArt::nametag);
         icons.put("flagged", IconArt::warning);
         if (legacy) {
@@ -166,6 +167,25 @@ public final class IconArt {
                 }
             }
             return false;
+        });
+    }
+
+    /**
+     * A bold rounded "G", for Gala Client: a thick ring open on the upper right, with a bar
+     * from the middle of its right side towards the centre.
+     */
+    static void letterG(int[] pixels) {
+        final double c = 0.5, outer = 0.44, inner = 0.25;
+        paint(pixels, (x, y) -> {
+            final double dx = x - c, dy = y - c, d2 = dx * dx + dy * dy;
+            // Angle from the right, counter-clockwise (screen y points down).
+            final double angle = Math.toDegrees(Math.atan2(-dy, dx));
+            final boolean ring = d2 <= sq(outer) && d2 >= sq(inner) && !(angle > 0 && angle < 42);
+            // The bar: from the ring's right edge in to just past the centre, at its middle.
+            final boolean bar = x >= c - 0.02 && x <= c + outer && y >= c - 0.08 && y <= c + 0.08;
+            // The ring's right side below the bar, so the bar reads as part of the letter.
+            final boolean spur = x >= c + inner && x <= c + outer && y >= c && d2 <= sq(outer);
+            return ring || (bar && d2 <= sq(outer)) || spur;
         });
     }
 

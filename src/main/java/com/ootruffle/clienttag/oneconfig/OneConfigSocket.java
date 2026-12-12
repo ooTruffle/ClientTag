@@ -20,6 +20,8 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * PolyPlus's websocket (wss://plus.polyfrost.org/websocket), used only for player presence.
+ * Gala Client, a rebranded PolyPlus, runs the same protocol at wss://galaclient.com/api/websocket
+ * (see {@link Endpoint}).
  * All frames are JSON text tagged with a {@code type} field:
  * <ul>
  *     <li>C->S {@code SubscribePlayers} { players, request_id } and {@code UnsubscribePlayers} { players }</li>
@@ -31,9 +33,27 @@ import java.util.concurrent.TimeUnit;
  */
 public final class OneConfigSocket implements WebSocket.Listener {
 
-    static final String API_URL = "https://plus.polyfrost.org";
+    /** A PolyPlus-protocol backend: where to log in, and where its websocket is. */
+    public static final class Endpoint {
+        public static final Endpoint POLYPLUS = new Endpoint("PolyPlus", "https://plus.polyfrost.org");
+        /** Gala Client's fork of PolyPlus; its backend lives under /api. */
+        public static final Endpoint GALA = new Endpoint("Gala Client", "https://galaclient.com/api");
 
-    private static final String SOCKET_URL = "wss://plus.polyfrost.org/websocket";
+        final String name;
+        final String apiUrl;
+        final String socketUrl;
+
+        private Endpoint(String name, String apiUrl) {
+            this.name = name;
+            this.apiUrl = apiUrl;
+            this.socketUrl = apiUrl.replaceFirst("^https://", "wss://") + "/websocket";
+        }
+
+        /** "PolyPlus" or "Gala Client", for log lines. */
+        public String name() {
+            return name;
+        }
+    }
     private static final HttpClient HTTP = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(10))
             .build();
@@ -59,14 +79,14 @@ public final class OneConfigSocket implements WebSocket.Listener {
         this.listener = listener;
     }
 
-    public static OneConfigSocket connect(String token, Listener listener) throws IOException {
+    public static OneConfigSocket connect(Endpoint endpoint, String token, Listener listener) throws IOException {
         final OneConfigSocket socket = new OneConfigSocket(listener);
         final WebSocket.Builder builder = HTTP.newWebSocketBuilder().connectTimeout(Duration.ofSeconds(10));
         builder.header("Authorization", "Bearer " + token);
         try {
-            builder.buildAsync(URI.create(SOCKET_URL), socket).get(15, TimeUnit.SECONDS);
+            builder.buildAsync(URI.create(endpoint.socketUrl), socket).get(15, TimeUnit.SECONDS);
         } catch (Exception e) {
-            throw new IOException("couldn't open " + SOCKET_URL + ": " + e, e);
+            throw new IOException("couldn't open " + endpoint.socketUrl + ": " + e, e);
         }
         return socket;
     }

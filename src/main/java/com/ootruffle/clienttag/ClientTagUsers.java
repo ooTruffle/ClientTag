@@ -182,12 +182,15 @@ public final class ClientTagUsers {
 
     /**
      * Whether we've seen the player on this client. Usually that's whether it has an indicator
-     * for them, but with PolyPlus installed it draws the OneClient badge itself and ours has
-     * none, so PolyPlus is asked instead (ClientTag users are already left out above).
+     * for them, but with PolyPlus (or Gala) installed it draws its badge itself and ours has
+     * none, so it's asked instead (ClientTag users are already left out above).
      */
     private static boolean seenOn(ClientIcon icon, UUID uuid) {
         if (icon == ClientIcon.POLYPLUS && OneConfigCompat.isInstalled()) {
             return OneConfigCompat.isPolyPlusUser(uuid);
+        }
+        if (icon == ClientIcon.GALA && OneConfigCompat.isGalaInstalled()) {
+            return OneConfigCompat.isGalaUser(uuid);
         }
         return icon.reportedColor(uuid) != null;
     }

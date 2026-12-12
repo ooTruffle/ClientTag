@@ -30,6 +30,7 @@ This mod can be used standalone (it Pulls fabric-api) however its recomended to 
 | <img src="docs/icons/cmclient.png" width="32" alt="CMClient"> | CMClient |
 | <img src="docs/icons/velo.png" width="32" alt="Velo Client"> | Velo Client |
 | <img src="docs/icons/solar.png" width="32" alt="Solar Client"> | Solar Client (OneClient fork) |
+| <img src="docs/icons/gala.png" width="32" alt="Gala Client"> | Gala Client (PolyPlus fork) |
 | <img src="docs/icons/clienttag.png" width="32" alt="ClientTag"> | ClientTag |
 | <img src="docs/icons/flagged.png" width="32" alt="Flagged"> | Flagged player (not a client, see [Flagging Players](#flagging-players)) |
 
@@ -38,6 +39,8 @@ Lunar, Dawn and LabyMod icons take the color the client reports for each player 
 The Badlion icon marks players with a Badlion nametag icon equipped - the icon Badlion itself draws next to their name. It can't mean "on Badlion right now": Badlion keeps an account's cosmetics rather than its session, and its gateway has no presence lookup to ask (see [docs/badlion.md](docs/badlion.md)).
 
 The Solar Client icon is similar: Solar's public lookup says which players have a Solar Client account - the players Solar itself draws its sun badge for - not who's on it right now.
+
+Gala Client is PolyPlus rebranded, with its own servers. Its icon works like the OneClient one: players are looked up on Gala's own websocket, which says who is online on Gala right now - the players Gala draws its purple badge for.
 
 # Signing In
 
