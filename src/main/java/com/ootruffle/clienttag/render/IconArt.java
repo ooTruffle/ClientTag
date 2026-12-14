@@ -35,7 +35,7 @@ public final class IconArt {
      * <p>
      * With {@code --legacy} as the second argument, writes the textures 1.8.9's
      * {@code minecraft:default} font points at instead (only Argentum reads it): every icon,
-     * PolyPlus and Cosmetica too, each widened by a ninth with one barely-there pixel in its last
+     * PolyPlus, Cosmetica and Limyrx too, each widened by a ninth with one barely-there pixel in its last
      * column. A bitmap glyph advances by its drawn width plus 1, so that pixel makes every icon
      * advance 10px - 8px of icon and a 2px gap, the same as {@code IconGlyphs.ADVANCE}.
      */
@@ -53,11 +53,14 @@ public final class IconArt {
         icons.put("velo", IconArt::chevron);
         icons.put("solar", IconArt::sun);
         icons.put("gala", IconArt::letterG);
+        icons.put("luka", IconArt::ringedL);
+        icons.put("axolotl", IconArt::axolotl);
         icons.put("clienttag", IconArt::nametag);
         icons.put("flagged", IconArt::warning);
         if (legacy) {
             icons.put("polyplus", image("/assets/clienttag/textures/polyplus_badge.png"));
             icons.put("cosmetica", image("/assets/clienttag/textures/cosmetica_halo.png"));
+            icons.put("limyrx", image("/assets/clienttag/textures/limyrx_badge.png"));
         }
 
         final File dir = new File(args[0]);
@@ -186,6 +189,46 @@ public final class IconArt {
             // The ring's right side below the bar, so the bar reads as part of the letter.
             final boolean spur = x >= c + inner && x <= c + outer && y >= c && d2 <= sq(outer);
             return ring || (bar && d2 <= sq(outer)) || spur;
+        });
+    }
+
+    /**
+     * A ringed "L", for Luka Client: a ring with a bold "L" inside, a little left of centre like
+     * luka's own mark. The ring is drawn thicker than luka's so it survives at 8px.
+     */
+    static void ringedL(int[] pixels) {
+        final double c = 0.5, outer = 0.48, inner = 0.36;
+        paint(pixels, (x, y) -> {
+            final double d2 = sq(x - c) + sq(y - c);
+            final boolean ring = d2 <= sq(outer) && d2 >= sq(inner);
+            final boolean stem = x >= 0.36 && x <= 0.50 && y >= 0.26 && y <= 0.72;
+            final boolean foot = x >= 0.36 && x <= 0.66 && y >= 0.59 && y <= 0.72;
+            return ring || stem || foot;
+        });
+    }
+
+    /**
+     * A front-facing axolotl head, for AxolotlClient: a wide round head with three gill fronds
+     * fanning out on each side, and the eyes cut out.
+     */
+    static void axolotl(int[] pixels) {
+        // {x1, y1, x2, y2} of the left fronds, from the head out; the right ones are mirrored.
+        final double[][] fronds = {
+                {0.28, 0.50, 0.10, 0.18},
+                {0.24, 0.58, 0.03, 0.46},
+                {0.26, 0.68, 0.06, 0.78},
+        };
+        paint(pixels, (x, y) -> {
+            if (inEllipse(x, y, 0.5, 0.62, 0.30, 0.25)) {
+                return !inDisc(x, y, 0.37, 0.60, 0.08) && !inDisc(x, y, 0.63, 0.60, 0.08);
+            }
+            for (double[] f : fronds) {
+                if (nearSegment(x, y, f[0], f[1], f[2], f[3], 0.065)
+                        || nearSegment(x, y, 1 - f[0], f[1], 1 - f[2], f[3], 0.065)) {
+                    return true;
+                }
+            }
+            return false;
         });
     }
 

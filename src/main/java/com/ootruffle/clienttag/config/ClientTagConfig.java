@@ -144,6 +144,27 @@ public final class ClientTagConfig extends Config {
     @Color(title = "Color", category = "Other Clients", subcategory = "Gala Client", alpha = false)
     public PolyColor galaColor = new PolyColor(0xFF9E5BFF);
 
+    @Switch(title = "Show Limyrx", description = "Limyrx publishes who is online on it, so this marks players running Limyrx right now. Its cat badge is drawn in Limyrx blue.", category = "Other Clients", subcategory = "Limyrx")
+    public boolean limyrxEnabled = true;
+    @Switch(title = "Custom Color", description = "Use one color for everyone instead of Limyrx blue.", category = "Other Clients", subcategory = "Limyrx")
+    public boolean limyrxCustomColor = false;
+    @Color(title = "Color", category = "Other Clients", subcategory = "Limyrx", alpha = false)
+    public PolyColor limyrxColor = new PolyColor(0xFF0091FF);
+
+    @Switch(title = "Show Luka Client", description = "Luka Online says which players are on luka right now - the players luka marks with its purple logo.", category = "Other Clients", subcategory = "Luka Client")
+    public boolean lukaEnabled = true;
+    @Switch(title = "Custom Color", description = "Use one color for everyone instead of luka purple.", category = "Other Clients", subcategory = "Luka Client")
+    public boolean lukaCustomColor = false;
+    @Color(title = "Color", category = "Other Clients", subcategory = "Luka Client", alpha = false)
+    public PolyColor lukaColor = new PolyColor(0xFF9655F5);
+
+    @Switch(title = "Show AxolotlClient", description = "AxolotlClient says which players are connected to it right now - the players it draws its badge for.", category = "Other Clients", subcategory = "AxolotlClient")
+    public boolean axolotlEnabled = true;
+    @Switch(title = "Custom Color", description = "Use one color for everyone instead of axolotl pink.", category = "Other Clients", subcategory = "AxolotlClient")
+    public boolean axolotlCustomColor = false;
+    @Color(title = "Color", category = "Other Clients", subcategory = "AxolotlClient", alpha = false)
+    public PolyColor axolotlColor = new PolyColor(0xFFE8467C);
+
     @Switch(title = "Show ClientTag", description = "For ClientTag users who chose to show it, or aren't on any other client. Needs the ClientTag server.", category = "ClientTag")
     public boolean clientTagEnabled = true;
     @Switch(title = "Custom Color", description = "Use one color for everyone instead of the color the ClientTag server gives each player.", category = "ClientTag")

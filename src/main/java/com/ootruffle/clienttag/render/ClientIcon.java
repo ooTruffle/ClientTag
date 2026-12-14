@@ -1,6 +1,7 @@
 package com.ootruffle.clienttag.render;
 
 import com.ootruffle.clienttag.AlpineTagManager;
+import com.ootruffle.clienttag.AxolotlTagManager;
 import com.ootruffle.clienttag.BadlionTagManager;
 import com.ootruffle.clienttag.CMClientTagManager;
 import com.ootruffle.clienttag.ClientTagUsers;
@@ -10,7 +11,9 @@ import com.ootruffle.clienttag.DebugTags;
 import com.ootruffle.clienttag.EssentialTagManager;
 import com.ootruffle.clienttag.GalaTagManager;
 import com.ootruffle.clienttag.LabyModTagManager;
+import com.ootruffle.clienttag.LimyrxTagManager;
 import com.ootruffle.clienttag.LocalFlags;
+import com.ootruffle.clienttag.LukaTagManager;
 import com.ootruffle.clienttag.LunarTagManager;
 import com.ootruffle.clienttag.NativeClients;
 import com.ootruffle.clienttag.NoRiskTagManager;
@@ -36,14 +39,15 @@ import java.util.function.Predicate;
  * {@link com.ootruffle.clienttag.config.ClientTagConfig} (named after {@link Spec#config}), and its
  * glyph in assets/clienttag/font/icons.json (plus {@link IconArt#main} if it's drawn in code).
  * <p>
- * Lunar, Dawn, Essential, NoRisk, LabyMod, Badlion, Alpine, CMClient, Velo, Solar and Gala icons are generated in code rather than shipped as
+ * Lunar, Dawn, Essential, NoRisk, LabyMod, Badlion, Alpine, CMClient, Velo, Solar, Gala, Luka and AxolotlClient icons are generated in code rather than shipped as
  * assets, so none of those clients' artwork is used: Lunar gets a crescent moon, Dawn a rising sun,
- * Essential a sparkle, NoRisk a lightning bolt, LabyMod a wolf head, Badlion a paw print, Alpine a mountain, CMClient a cube, Velo a chevron, Solar a full sun, Gala a "G",
+ * Essential a sparkle, NoRisk a lightning bolt, LabyMod a wolf head, Badlion a paw print, Alpine a mountain, CMClient a cube, Velo a chevron, Solar a full sun, Gala a "G", Luka a ringed "L", AxolotlClient an axolotl head,
  * and ClientTag itself a name tag.
  * The last entry, {@link #FLAGGED}, isn't a client at all but the warning triangle for players
  * the user flagged locally, so it can be ordered, hidden and recolored like the rest.
- * PolyPlus gets its own badge (used with Polyfrost's permission), and Cosmetica its halo (at its
- * lead dev's request), but only when PolyPlus isn't installed to draw it.
+ * PolyPlus gets its own badge (used with Polyfrost's permission), Cosmetica its halo (at its
+ * lead dev's request) and Limyrx its cat badge - the sprite its client draws by players' names -
+ * but the first two only when PolyPlus isn't installed to draw them.
  * <p>
  * 1.8.9 paints each icon into a dynamic texture at runtime; modern versions draw them as
  * glyphs of the {@code clienttag:icons} bitmap font, whose textures {@link IconArt} paints at build time.
@@ -160,6 +164,33 @@ public enum ClientIcon {
             .answered(GalaTagManager::hasAnswered)
             .config("gala", "Not running on Gala Client")
             .runningWhen(OneConfigCompat::isGalaInstalled)),
+    // Limyrx is a Fabric client (mod id "limyrx") whose own badge is the cat sprite we ship.
+    LIMYRX(new Spec("limyrx", "Limyrx", '\uE00F')
+            .color(LimyrxTagManager::getLimyrxColor)
+            .preview(0x0091FF)
+            .art(IconArt.image("/assets/clienttag/textures/limyrx_badge.png"))
+            .tick(LimyrxTagManager::onClientTick)
+            .answered(LimyrxTagManager::hasAnswered)
+            .config("limyrx", "Not running on Limyrx")
+            .runningWhen(() -> NativeClients.anyMod("limyrx"))),
+    // luka is a Fabric client: mod id "luka" on 1.21, "cbui" (its earlier name) on its 1.8.9 and 1.7.10 Ornithe builds.
+    LUKA(new Spec("luka", "Luka Client", '\uE010')
+            .color(LukaTagManager::getLukaColor)
+            .preview(0x9655F5)
+            .art(IconArt::ringedL)
+            .tick(LukaTagManager::onClientTick)
+            .answered(LukaTagManager::hasAnswered)
+            .config("luka", "Not running on Luka Client")
+            .runningWhen(() -> NativeClients.anyMod("luka", "cbui"))),
+    // AxolotlClient is a Fabric/Ornithe mod: mod id "axolotlclient" on every version it ships for.
+    AXOLOTL(new Spec("axolotl", "AxolotlClient", '\uE011')
+            .color(AxolotlTagManager::getAxolotlColor)
+            .preview(0xE8467C)
+            .art(IconArt::axolotl)
+            .tick(AxolotlTagManager::onClientTick)
+            .answered(AxolotlTagManager::hasAnswered)
+            .config("axolotl", "Not running on AxolotlClient")
+            .runningWhen(() -> NativeClients.anyMod("axolotlclient"))),
     // ClientTag is never "running natively" from its own point of view, and ClientTagUsers is
     // ticked by ClientTag itself, since it also tells the other managers who to hide.
     CLIENTTAG(new Spec("clienttag", "ClientTag", '\uE006')

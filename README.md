@@ -31,6 +31,9 @@ This mod can be used standalone (it Pulls fabric-api) however its recomended to 
 | <img src="docs/icons/velo.png" width="32" alt="Velo Client"> | Velo Client |
 | <img src="docs/icons/solar.png" width="32" alt="Solar Client"> | Solar Client (OneClient fork) |
 | <img src="docs/icons/gala.png" width="32" alt="Gala Client"> | Gala Client (PolyPlus fork) |
+| <img src="docs/icons/limyrx.png" width="32" alt="Limyrx"> | Limyrx |
+| <img src="docs/icons/luka.png" width="32" alt="Luka Client"> | Luka Client |
+| <img src="docs/icons/axolotl.png" width="32" alt="AxolotlClient"> | AxolotlClient |
 | <img src="docs/icons/clienttag.png" width="32" alt="ClientTag"> | ClientTag |
 | <img src="docs/icons/flagged.png" width="32" alt="Flagged"> | Flagged player (not a client, see [Flagging Players](#flagging-players)) |
 
@@ -41,6 +44,12 @@ The Badlion icon marks players with a Badlion nametag icon equipped - the icon B
 The Solar Client icon is similar: Solar's public lookup says which players have a Solar Client account - the players Solar itself draws its sun badge for - not who's on it right now.
 
 Gala Client is PolyPlus rebranded, with its own servers. Its icon works like the OneClient one: players are looked up on Gala's own websocket, which says who is online on Gala right now - the players Gala draws its purple badge for.
+
+Limyrx publishes the list of everyone online on it - the list its client badges players from - so its icon, Limyrx's own cat badge, means "running Limyrx right now". It needs no sign-in. The badge is white in Limyrx itself and drawn in Limyrx blue here; recolor it in `/clienttag` if you'd rather have it white.
+
+Luka Client's service answers which players are online on luka - the players luka marks with its purple logo - so the Luka icon means "on luka right now". It needs no sign-in. The icon is our own ringed "L" in luka purple, not luka's logo file.
+
+AxolotlClient's service answers, for each player, whether their AxolotlClient is connected right now - what AxolotlClient draws its badge from - so the AxolotlClient icon means "on AxolotlClient right now". It needs no sign-in. It answers one player at a time, so on a full server the icons fill in over the first minute (newly seen players are always asked about first). The icon is our own axolotl head in axolotl pink, not AxolotlClient's badge.
 
 # Signing In
 
