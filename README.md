@@ -30,6 +30,7 @@ This mod can be used standalone (it Pulls fabric-api) however its recomended to 
 | <img src="docs/icons/cmclient.png" width="32" alt="CMClient"> | CMClient |
 | <img src="docs/icons/velo.png" width="32" alt="Velo Client"> | Velo Client |
 | <img src="docs/icons/solar.png" width="32" alt="Solar Client"> | Solar Client (OneClient fork) |
+| <img src="docs/icons/solartweaks.png" width="32" alt="Solar Tweaks"> | Solar Tweaks |
 | <img src="docs/icons/gala.png" width="32" alt="Gala Client"> | Gala Client (PolyPlus fork) |
 | <img src="docs/icons/limyrx.png" width="32" alt="Limyrx"> | Limyrx |
 | <img src="docs/icons/luka.png" width="32" alt="Luka Client"> | Luka Client |
@@ -41,7 +42,7 @@ Lunar, Dawn and LabyMod icons take the color the client reports for each player 
 
 The Badlion icon marks players with a Badlion nametag icon equipped - the icon Badlion itself draws next to their name. It can't mean "on Badlion right now": Badlion keeps an account's cosmetics rather than its session, and its gateway has no presence lookup to ask (see [docs/badlion.md](docs/badlion.md)).
 
-The Solar Client icon is similar: Solar's public lookup says which players have a Solar Client account - the players Solar itself draws its sun badge for - not who's on it right now.
+The Solar Client icon is similar: Solar's public lookup says which players have a Solar Client account - the players Solar itself draws its sun badge for - not who's on it right now. Solar Tweaks runs inside Lunar and reports itself to the ClientTag server, so its icon means a player is running Solar Tweaks right now; it replaces the Lunar icon for them. It needs no lookup of its own.
 
 Gala Client is PolyPlus rebranded, with its own servers. Its icon works like the OneClient one: players are looked up on Gala's own websocket, which says who is online on Gala right now - the players Gala draws its purple badge for.
 

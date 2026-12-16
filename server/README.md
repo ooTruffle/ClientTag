@@ -23,6 +23,20 @@ node server.mjs
 | `HISTORY_FILE` | `history.json` next to `server.mjs` | The number of live ClientTag users and spotted players on each client, every 5 minutes, for the last 90 days (counts only, no names or UUIDs). About 5 MB when full. |
 | `SEEN_FILE` | `seen.json` next to `server.mjs` | Every client each spotted player was ever seen on, keyed by a salted hash of their UUID (the salt is in the file). It can't be turned back into a list of players, but someone with the file and a UUID could check that one player. At most 500,000 players. |
 
+## Deploying an update
+
+From the repo root on Windows, in PowerShell:
+
+```powershell
+./server/deploy.ps1
+```
+
+It uploads `server.mjs` and `admin.html` to the live server, syntax-checks `server.mjs` there,
+backs up the current files as `*.bak-<time>` (the newest 10 are kept), swaps the new ones in and
+restarts the pm2 app. If `/health` doesn't answer within 10 seconds, it puts the backups back and
+restarts again. It skips everything if the server already has the same files; add `-Force` to
+deploy anyway. `-RemoteHost` and `-RemoteDir` change where it deploys to.
+
 ## Admin page
 
 `https://clienttags.fluffykiwi.net/admin` shows the live users per client, every User-Agent

@@ -39,9 +39,9 @@ import java.util.function.Predicate;
  * {@link com.ootruffle.clienttag.config.ClientTagConfig} (named after {@link Spec#config}), and its
  * glyph in assets/clienttag/font/icons.json (plus {@link IconArt#main} if it's drawn in code).
  * <p>
- * Lunar, Dawn, Essential, NoRisk, LabyMod, Badlion, Alpine, CMClient, Velo, Solar, Gala, Luka and AxolotlClient icons are generated in code rather than shipped as
+ * Lunar, Dawn, Essential, NoRisk, LabyMod, Badlion, Alpine, CMClient, Velo, Solar, Solar Tweaks, Gala, Luka and AxolotlClient icons are generated in code rather than shipped as
  * assets, so none of those clients' artwork is used: Lunar gets a crescent moon, Dawn a rising sun,
- * Essential a sparkle, NoRisk a lightning bolt, LabyMod a wolf head, Badlion a paw print, Alpine a mountain, CMClient a cube, Velo a chevron, Solar a full sun, Gala a "G", Luka a ringed "L", AxolotlClient an axolotl head,
+ * Essential a sparkle, NoRisk a lightning bolt, LabyMod a wolf head, Badlion a paw print, Alpine a mountain, CMClient a cube, Velo a chevron, Solar a full sun, Solar Tweaks a sun under its roof, Gala a "G", Luka a ringed "L", AxolotlClient an axolotl head,
  * and ClientTag itself a name tag.
  * The last entry, {@link #FLAGGED}, isn't a client at all but the warning triangle for players
  * the user flagged locally, so it can be ordered, hidden and recolored like the rest.
@@ -155,6 +155,13 @@ public enum ClientIcon {
             .answered(SolarTagManager::hasAnswered)
             .config("solar", "Not running on Solar Client")
             .runningWhen(() -> NativeClients.anyMod("rclient"))),
+    // Solar Tweaks runs inside Lunar, so it isn't one of the native clients ClientTag can be on.
+    SOLARTWEAKS(new Spec("solartweaks", "Solar Tweaks", '\uE012')
+            .color(ClientTagUsers::getSolarTweaksColor)
+            .preview(0xE74C3C)
+            .art(IconArt.image("/assets/clienttag/textures/solartweaks.png"))
+            .answered(uuid -> !ClientTagSettings.useServer() || ClientTagUsers.hasAnswered(uuid))
+            .config("solarTweaks", null)),
     // Gala Client is PolyPlus rebranded, still under the "polyplus" mod id (see OneConfigCompat).
     GALA(new Spec("gala", "Gala Client", '')
             .color(GalaTagManager::getGalaColor)

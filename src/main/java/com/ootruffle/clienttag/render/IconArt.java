@@ -52,6 +52,8 @@ public final class IconArt {
         icons.put("cmclient", IconArt::cube);
         icons.put("velo", IconArt::chevron);
         icons.put("solar", IconArt::sun);
+        // The Solar Tweaks logo from its branding (white, so the icon is tinted like the others).
+        icons.put("solartweaks", image("/assets/clienttag/textures/solartweaks.png"));
         icons.put("gala", IconArt::letterG);
         icons.put("luka", IconArt::ringedL);
         icons.put("axolotl", IconArt::axolotl);

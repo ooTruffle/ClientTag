@@ -137,6 +137,13 @@ public final class ClientTagConfig extends Config {
     @Color(title = "Color", category = "Other Clients", subcategory = "Solar Client", alpha = false)
     public PolyColor solarColor = new PolyColor(0xFFFFC21A);
 
+    @Switch(title = "Show Solar Tweaks", description = "Solar Tweaks runs inside Lunar and reports itself here, so this marks players running it right now. Needs the ClientTag server.", category = "Other Clients", subcategory = "Solar Tweaks")
+    public boolean solarTweaksEnabled = true;
+    @Switch(title = "Custom Color", description = "Use another color than Solar Tweaks red for the roof-and-sun icon.", category = "Other Clients", subcategory = "Solar Tweaks")
+    public boolean solarTweaksCustomColor = false;
+    @Color(title = "Color", category = "Other Clients", subcategory = "Solar Tweaks", alpha = false)
+    public PolyColor solarTweaksColor = new PolyColor(0xFFE74C3C);
+
     @Switch(title = "Show Gala Client", description = "Gala Client is a rebranded PolyPlus with its own servers; this marks players online on Gala.", category = "Other Clients", subcategory = "Gala Client")
     public boolean galaEnabled = true;
     @Switch(title = "Custom Color", description = "Use another color than purple for the Gala G.", category = "Other Clients", subcategory = "Gala Client")

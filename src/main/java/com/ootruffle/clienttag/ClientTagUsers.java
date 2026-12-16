@@ -108,6 +108,18 @@ public final class ClientTagUsers {
         return tagColors.get(uuid);
     }
 
+    /** Solar Tweaks' red, reported by Solar Tweaks itself through this server. */
+    private static final int SOLAR_TWEAKS_COLOR = 0xE74C3C;
+
+    /**
+     * The Solar Tweaks icon color for players who reported running it, else null. Solar Tweaks
+     * signs in to this server like a ClientTag user, so only its own live report marks a player.
+     */
+    public static Integer getSolarTweaksColor(UUID uuid) {
+        final Set<ClientIcon> clients = uuid == null ? null : users.get(uuid);
+        return clients != null && clients.contains(ClientIcon.SOLARTWEAKS) ? SOLAR_TWEAKS_COLOR : null;
+    }
+
     /** Whether the ClientTag server says this player runs ClientTag but isn't really on {@code icon}'s client. */
     public static boolean isKnownNotOn(UUID uuid, ClientIcon icon) {
         final Set<ClientIcon> clients = users.get(uuid);
@@ -338,6 +350,10 @@ public final class ClientTagUsers {
             if (icon != null) {
                 icons.add(icon);
             }
+        }
+        // Solar Tweaks runs inside Lunar; its tag is the more specific one, so it replaces Lunar.
+        if (icons.contains(ClientIcon.SOLARTWEAKS)) {
+            icons.remove(ClientIcon.LUNAR);
         }
         return Collections.unmodifiableSet(icons);
     }
