@@ -16,7 +16,7 @@ import java.util.Map;
  */
 public final class IconGlyphs {
 
-    private static final char FIRST = '';
+    private static final char FIRST = '\uE800';
     private static final int CAPACITY = 0x800;
     /** Each glyph is an 8px icon followed by a 2px gap. */
     public static final int ADVANCE = 10;

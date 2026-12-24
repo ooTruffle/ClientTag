@@ -24,7 +24,7 @@ public final class IconText {
     //?} else
     /*private static final Style FONT = Style.EMPTY.withFont(ResourceLocation.fromNamespaceAndPath("clienttag", "icons"));*/
     /** A 2px space glyph in the icon font, between the icons and the name. */
-    private static final String GAP = "";
+    private static final String GAP = "\uE0FF";
 
     private IconText() {}
 

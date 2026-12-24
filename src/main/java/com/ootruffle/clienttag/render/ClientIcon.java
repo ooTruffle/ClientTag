@@ -131,14 +131,14 @@ public enum ClientIcon {
             .config("alpine", "Not running on Alpine Client")
             .runningWhen(NativeClients::isAlpineClient)),
     // CMClient is its own 1.8.9 jar that can't load Fabric mods, so ClientTag never runs on it.
-    CMCLIENT(new Spec("cmclient", "CMClient", '')
+    CMCLIENT(new Spec("cmclient", "CMClient", '\uE00A')
             .color(CMClientTagManager::getCMClientColor)
             .preview(0xC77DFF)
             .art(IconArt::cube)
             .tick(CMClientTagManager::onClientTick)
             .answered(CMClientTagManager::hasAnswered)
             .config("cmClient", null)),
-    VELO(new Spec("velo", "Velo Client", '')
+    VELO(new Spec("velo", "Velo Client", '\uE00B')
             .color(VeloTagManager::getVeloColor)
             .preview(0x4DA6FF)
             .art(IconArt::chevron)
@@ -147,7 +147,7 @@ public enum ClientIcon {
             .config("velo", "Not running on Velo Client")
             .runningWhen(() -> NativeClients.anyMod("velo-client"))),
     // Solar Client is a OneClient fork; its bundled mod keeps the project's earlier id, "rclient".
-    SOLAR(new Spec("solar", "Solar Client", '')
+    SOLAR(new Spec("solar", "Solar Client", '\uE00D')
             .color(SolarTagManager::getSolarColor)
             .preview(0xFFC21A)
             .art(IconArt::sun)
@@ -163,7 +163,7 @@ public enum ClientIcon {
             .answered(uuid -> !ClientTagSettings.useServer() || ClientTagUsers.hasAnswered(uuid))
             .config("solarTweaks", null)),
     // Gala Client is PolyPlus rebranded, still under the "polyplus" mod id (see OneConfigCompat).
-    GALA(new Spec("gala", "Gala Client", '')
+    GALA(new Spec("gala", "Gala Client", '\uE00E')
             .color(GalaTagManager::getGalaColor)
             .preview(0x9E5BFF)
             .art(IconArt::letterG)

@@ -82,6 +82,10 @@ Once per launch (after the first-launch warning), ClientTag asks GitHub for the 
 
 Nothing is installed without clicking **Update**. Turn the check off with "Check for Updates" in `/clienttag` (needs OneConfig).
 
+# Building
+
+The build needs a **Java 25** JDK (Loom and Ploceus require it), even for the 1.8.9 jar. Build every version with `./gradlew build`, or just some with `./gradlew build -Pclienttag.versions=1.8.9,1.21.11`.
+
 # Warning
 
 This mod possibly breaks various services TOS, by installing this mod you agree that you may get your account banned on these services
