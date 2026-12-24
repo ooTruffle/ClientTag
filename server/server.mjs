@@ -139,14 +139,17 @@ function loadSeen() {
 // Batched: sightings arrive with every heartbeat.
 function saveSeen() {
   if (seenSaveTimer) return;
-  seenSaveTimer = setTimeout(() => {
-    seenSaveTimer = null;
-    try {
-      writeAtomic(SEEN_FILE, JSON.stringify({ salt: seen.salt, players: Object.fromEntries(seen.players) }));
-    } catch (e) {
-      console.error(`Couldn't write ${SEEN_FILE}:`, e);
-    }
-  }, 30_000);
+  seenSaveTimer = setTimeout(writeSeen, 30_000);
+}
+
+function writeSeen() {
+  clearTimeout(seenSaveTimer);
+  seenSaveTimer = null;
+  try {
+    writeAtomic(SEEN_FILE, JSON.stringify({ salt: seen.salt, players: Object.fromEntries(seen.players) }));
+  } catch (e) {
+    console.error(`Couldn't write ${SEEN_FILE}:`, e);
+  }
 }
 
 function seenHash(uuid) {
@@ -225,14 +228,17 @@ function graph(range) {
 // Batches writes: a burst of logins (or a restart's worth of re-logins) is one write.
 function savePlayers() {
   if (playersSaveTimer) return;
-  playersSaveTimer = setTimeout(() => {
-    playersSaveTimer = null;
-    try {
-      writeAtomic(PLAYERS_FILE, JSON.stringify(Object.fromEntries(players), null, 1));
-    } catch (e) {
-      console.error(`Couldn't write ${PLAYERS_FILE}:`, e);
-    }
-  }, 2000);
+  playersSaveTimer = setTimeout(writePlayers, 2000);
+}
+
+function writePlayers() {
+  clearTimeout(playersSaveTimer);
+  playersSaveTimer = null;
+  try {
+    writeAtomic(PLAYERS_FILE, JSON.stringify(Object.fromEntries(players), null, 1));
+  } catch (e) {
+    console.error(`Couldn't write ${PLAYERS_FILE}:`, e);
+  }
 }
 
 function sha256(text) {
@@ -247,9 +253,26 @@ function isAdmin(req) {
   return timingSafeEqual(sha256(password), sha256(ADMIN_PASSWORD));
 }
 
-function admin(req, res, path) {
+// Failed admin logins per address, so the password can't be guessed at speed.
+const ADMIN_FAILURES = 10;
+const ADMIN_LOCKOUT_MS = 15 * 60 * 1000;
+
+// "ok", "denied" (wrong or no password) or "locked" (too many wrong ones lately).
+function adminAuth(req, ip) {
+  const key = `admin:${ip}`;
+  const bucket = buckets.get(key);
+  if (bucket && bucket.count >= ADMIN_FAILURES && Date.now() < bucket.resetAt) return "locked";
+  if (isAdmin(req)) return "ok";
+  // A browser's first request carries no password; only count actual guesses.
+  if (req.headers.authorization) limited(key, ADMIN_FAILURES, ADMIN_LOCKOUT_MS);
+  return "denied";
+}
+
+function admin(req, res, path, ip) {
   if (!ADMIN_PASSWORD) return send(res, 404, { error: "not found" });
-  if (!isAdmin(req)) {
+  const auth = adminAuth(req, ip);
+  if (auth === "locked") return send(res, 429, { error: "too many attempts, try again later" });
+  if (auth !== "ok") {
     res.writeHead(401, { "WWW-Authenticate": 'Basic realm="ClientTag admin", charset="UTF-8"' });
     return res.end();
   }
@@ -298,9 +321,11 @@ function admin(req, res, path) {
   return send(res, 404, { error: "not found" });
 }
 
-async function adminColor(req, res) {
+async function adminColor(req, res, ip) {
   if (!ADMIN_PASSWORD) return send(res, 404, { error: "not found" });
-  if (!isAdmin(req)) return send(res, 401, { error: "unauthorized" });
+  const auth = adminAuth(req, ip);
+  if (auth === "locked") return send(res, 429, { error: "too many attempts, try again later" });
+  if (auth !== "ok") return send(res, 401, { error: "unauthorized" });
   // The browser re-sends Basic auth to any site's form posts, so only take JSON from our own page:
   // cross-site JSON needs a CORS preflight this server never answers.
   const origin = req.headers.origin;
@@ -510,8 +535,8 @@ const server = createServer(async (req, res) => {
     }));
   }
   try {
-    if (req.method === "GET" && (path === "/admin" || path === "/admin/api" || path === "/admin/history")) return admin(req, res, path);
-    if (req.method === "POST" && path === "/admin/color") return await adminColor(req, res);
+    if (req.method === "GET" && (path === "/admin" || path === "/admin/api" || path === "/admin/history")) return admin(req, res, path, ip);
+    if (req.method === "POST" && path === "/admin/color") return await adminColor(req, res, ip);
     if (req.method === "GET" && path === "/health") return send(res, 200, { ok: true });
     if (req.method !== "POST") return send(res, 404, { error: "not found" });
 
@@ -554,6 +579,15 @@ setTimeout(() => {
   takeSample();
   setInterval(takeSample, SAMPLE_MS).unref();
 }, SAMPLE_MS - (Date.now() % SAMPLE_MS)).unref();
+
+// pm2 restarts with SIGINT: write out what's still waiting on a save timer before going.
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  process.once(signal, () => {
+    if (playersSaveTimer) writePlayers();
+    if (seenSaveTimer) writeSeen();
+    process.exit(0);
+  });
+}
 
 server.listen(PORT, HOST, () => {
   console.log(`ClientTag server listening on http://${HOST}:${PORT}`);
