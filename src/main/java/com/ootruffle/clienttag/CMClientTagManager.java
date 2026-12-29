@@ -203,11 +203,13 @@ public final class CMClientTagManager {
 
     private static boolean ensureConnected() {
         if (socket != null && socket.isOpen()) {
+            ClientHealth.open(ClientIcon.CMCLIENT, connectedAt);
             return true;
         }
         final long now = System.currentTimeMillis();
         if (socket != null) {
             LOGGER.info("CMClient socket closed: {}", socket.closeReason());
+            ClientHealth.closed(ClientIcon.CMCLIENT, connectedAt, socket.closeReason());
             if (now - connectedAt >= STABLE_CONNECTION_MS) {
                 backoff = MIN_BACKOFF_MS;
             }
@@ -229,6 +231,7 @@ public final class CMClientTagManager {
             LOGGER.info("Connected to CMClient");
             return true;
         } catch (Exception e) {
+            ClientHealth.failed(ClientIcon.CMCLIENT, e);
             LOGGER.warn("Couldn't connect to CMClient ({}), retrying in {}s", e.toString(), backoff / 1000);
             scheduleRetry(now);
             return false;

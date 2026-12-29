@@ -159,11 +159,13 @@ public final class BadlionTagManager {
             askedFor.clear();
             askedFor.addAll(visible);
             askedAt = now;
+            ClientHealth.worked(ClientIcon.BADLION);
             backoff = MIN_BACKOFF_MS;
             nextAttempt = 0L;
             LOGGER.debug("Badlion: asked about {} players, {} have a nametag icon ({} known this server)",
                     lookup.size(), withIcon.size(), players.size());
         } catch (Exception e) {
+            ClientHealth.failed(ClientIcon.BADLION, e);
             LOGGER.warn("Badlion lookup failed ({}), retrying in {}s", e.toString(), backoff / 1000);
             nextAttempt = now + backoff;
             backoff = Math.min(backoff * 2, MAX_BACKOFF_MS);

@@ -204,6 +204,7 @@ public final class LunarTagManager {
                 return;
             }
             if (error != null) {
+                ClientHealth.failed(ClientIcon.LUNAR, error);
                 LOGGER.warn("LoadTabLogos failed: {}", error.toString());
                 // Let the next sync ask about these players again.
                 EXECUTOR.execute(() -> {
@@ -217,6 +218,7 @@ public final class LunarTagManager {
                 lunarColors.put(entry.uuid, entry.color);
             }
             answers.answered(batch);
+            ClientHealth.worked(ClientIcon.LUNAR);
             LOGGER.debug("LoadTabLogos: asked about {} players, {} on Lunar ({} known this server)",
                     batch.size(), entries.size(), lunarColors.size());
         });
@@ -242,11 +244,13 @@ public final class LunarTagManager {
 
     private static boolean ensureConnected() {
         if (socket != null && socket.isOpen()) {
+            ClientHealth.open(ClientIcon.LUNAR, connectedAt);
             return true;
         }
         final long now = System.currentTimeMillis();
         if (socket != null) {
             LOGGER.info("Lunar socket closed");
+            ClientHealth.closed(ClientIcon.LUNAR, connectedAt, "no reason given");
             if (now - connectedAt >= STABLE_CONNECTION_MS) {
                 backoff = MIN_BACKOFF_MS;
             }
@@ -292,6 +296,7 @@ public final class LunarTagManager {
                 // The token we kept was refused: sign in again next time rather than retrying it.
                 LunarAuthenticator.invalidate();
             }
+            ClientHealth.failed(ClientIcon.LUNAR, e);
             LOGGER.warn("Couldn't connect to Lunar ({}), retrying in {}s", e.toString(), backoff / 1000);
             scheduleRetry(now);
             return false;

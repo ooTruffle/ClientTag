@@ -148,7 +148,11 @@ public final class AxolotlTagManager {
                 nextLookup.put(uuid, now + (presence == AxolotlApi.Presence.UNKNOWN ? UNKNOWN_REFRESH_MS : KNOWN_REFRESH_MS));
             }
             backoff.succeeded();
+            if (!due.isEmpty()) {
+                ClientHealth.worked(ClientIcon.AXOLOTL);
+            }
         } catch (Exception e) {
+            ClientHealth.failed(ClientIcon.AXOLOTL, e);
             LOGGER.warn("Couldn't reach AxolotlClient ({}), retrying in {}s", e.toString(), backoff.failed(now));
         }
     }

@@ -14,6 +14,15 @@ This mod can be used standalone (it Pulls fabric-api) however its recomended to 
 
 ![img.png](img.png)
 
+# Installing
+
+Download the jar for your Minecraft version from [GitHub Releases](https://github.com/ooTruffle/ClientTag/releases/latest) and put it in your `mods` folder:
+
+| Minecraft | Loader |
+| --- | --- |
+| 1.8.9 | [Ornithe](https://ornithemc.net), with [Ornithe Standard Libraries](https://modrinth.com/mod/osl) |
+| 1.21.1, 1.21.11, 26.1.x, 26.2.x, 26.3.x | Fabric |
+
 # Icons
 
 | Icon | Client |
@@ -101,17 +110,26 @@ You can flag players for your own reasons. They get a warning triangle by their 
 
 # The ClientTag Server
 
-ClientTag tells the ClientTag server which client you're really on, so other ClientTag users see your real tag rather than every client's. It also tells the server which clients it has seen other players on, for statistics of which clients people use. Turn either off in the "ClientTag Server" section of `/clienttag` ("Use ClientTag Server" turns off both, "Share Spotted Clients" just the second). See [server/README.md](server/README.md) for what the server keeps.
+ClientTag tells the ClientTag server which client you're really on, so other ClientTag users see your real tag rather than every client's. It also tells the server which clients it has seen other players on, for statistics of which clients people use, and which clients' lookups are working or keep failing (with the error, after removing your name, IDs and file paths), so broken ones get noticed. The server also remembers the last Minecraft version you played on. Turn these off in the "ClientTag Server" section of `/clienttag` ("Use ClientTag Server" turns off everything, "Share Spotted Clients" and "Report Client Problems" just those). See [server/README.md](server/README.md) for what the server keeps.
 
 # Updates
 
 Once per launch (after the first-launch warning), ClientTag asks GitHub for the latest release. If it's newer, you're offered it: as a OneConfig notification with OneConfig installed, otherwise on the title screen. **Update** downloads the release's jar for your Minecraft version into `config/clienttag/update` (outside `mods`) and checks it against the SHA-256 GitHub lists for it. The new jar is installed when you close the game: a small helper process waits for the game to exit, puts it in `mods` and deletes the old jar. If the old jar can't be deleted, the new one is taken back out so two versions are never loaded, and the next exit tries again (see `config/clienttag/update/update.log`).
 
-Nothing is installed without clicking **Update**. Turn the check off with "Check for Updates" in `/clienttag` (needs OneConfig).
+Nothing is installed without clicking **Update**. Turn the check off with "Check for Updates" in `/clienttag` (needs OneConfig). With Mod Update Checker installed, ClientTag leaves updates to it.
 
 # Building
 
-The build needs a **Java 25** JDK (Loom and Ploceus require it), even for the 1.8.9 jar. Build every version with `./gradlew build`, or just some with `./gradlew build -Pclienttag.versions=1.8.9,1.21.11`.
+The build needs a **Java 25** JDK (Loom and Ploceus require it), even for the 1.8.9 jar. Build every version with `./gradlew buildAll`, or just some with `./gradlew buildAll -Pclienttag.versions=1.8.9,1.21.11`. The jars end up in `build/libs/<mod version>/`.
+
+## Releasing
+
+`scripts/release.ps1` (PowerShell 7.4+) builds every jar and releases them on GitHub and Modrinth, with `release-notes.md` as the changelog on both:
+
+1. Once: run `gh auth login` and put a Modrinth token in the `MODRINTH_TOKEN` environment variable (scopes: Read user data, Read projects, Read versions, Create versions). The project it uploads to is `modrinth.project` in `gradle.properties`.
+2. Commit your changes and write `release-notes.md`.
+3. `pwsh scripts/release.ps1 1.2.17 -DryRun` checks and builds without publishing anything.
+4. `pwsh scripts/release.ps1 1.2.17 -Message "what changed"` bumps the version, builds, asks for confirmation and releases. If it fails partway, run it again with `-SkipBuild`.
 
 # Warning
 

@@ -162,6 +162,7 @@ public final class AlpineTagManager {
         if (!socket.isAuthenticated()) {
             if (now - connectedAt >= AUTH_TIMEOUT_MS) {
                 // The login never finished; the next sync reconnects after the backoff.
+                ClientHealth.failed(ClientIcon.ALPINE, "login not finished within " + AUTH_TIMEOUT_MS / 1000 + "s");
                 LOGGER.warn("Alpine didn't finish logging in within {}s", AUTH_TIMEOUT_MS / 1000);
                 socket.close();
             }
@@ -211,6 +212,7 @@ public final class AlpineTagManager {
             SessionJoins.join(serverId);
             from.answerChallenge();
         } catch (Exception e) {
+            ClientHealth.failed(ClientIcon.ALPINE, e);
             LOGGER.warn("Couldn't log in to Alpine ({})", e.toString());
             from.close();
         }
@@ -234,11 +236,13 @@ public final class AlpineTagManager {
 
     private static boolean ensureConnected() {
         if (socket != null && socket.isOpen()) {
+            ClientHealth.open(ClientIcon.ALPINE, connectedAt);
             return true;
         }
         final long now = System.currentTimeMillis();
         if (socket != null) {
             LOGGER.info("Alpine socket closed: {}", socket.closeReason());
+            ClientHealth.closed(ClientIcon.ALPINE, connectedAt, socket.closeReason());
             if (now - connectedAt >= STABLE_CONNECTION_MS) {
                 backoff = MIN_BACKOFF_MS;
             }
@@ -277,6 +281,7 @@ public final class AlpineTagManager {
             LOGGER.info("Connected to Alpine");
             return true;
         } catch (Exception e) {
+            ClientHealth.failed(ClientIcon.ALPINE, e);
             LOGGER.warn("Couldn't connect to Alpine ({}), retrying in {}s", e.toString(), backoff / 1000);
             scheduleRetry(now);
             return false;

@@ -146,11 +146,14 @@ public final class SolarTagManager {
                 nextRefresh = now + REFRESH_MS;
             }
             backoff.succeeded();
+            ClientHealth.worked(ClientIcon.SOLAR);
         } catch (SolarApi.RestrictedException e) {
             gaveUp = true;
+            ClientHealth.gaveUp(ClientIcon.SOLAR, e);
             players.clear();
             LOGGER.warn("{} - not asking Solar Client again until the game restarts", e.getMessage());
         } catch (Exception e) {
+            ClientHealth.failed(ClientIcon.SOLAR, e);
             LOGGER.warn("Couldn't reach Solar Client ({}), retrying in {}s", e.toString(), backoff.failed(now));
         }
     }

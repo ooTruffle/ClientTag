@@ -70,6 +70,8 @@ public final class ClientTagUsers {
     private static final Set<UUID> looked = new HashSet<>();
     private static long lastHeartbeat;
     private static final Tracking.Backoff backoff = new Tracking.Backoff(MIN_BACKOFF_MS, MAX_BACKOFF_MS);
+    /** Whether the last request failed, which may mean our own connection is down. */
+    private static boolean serverFailed;
     /** Everyone spotted since the last batch went out, with every client they were seen on. */
     private static final Map<UUID, Set<String>> pendingSeen = new LinkedHashMap<>();
     /** When the first player of the current batch was spotted. */
@@ -257,7 +259,12 @@ public final class ClientTagUsers {
             if (sendSeen) {
                 pendingSeen.forEach((uuid, ids) -> seen.put(uuid, new ArrayList<>(ids)));
             }
-            final PresenceApi.SyncResult found = PresenceApi.sync(token, ownClients(), ClientTagSettings.showOwnTag(), lookup, seen);
+            if (serverFailed) {
+                ClientHealth.connectionWasDown();
+            }
+            final PresenceApi.SyncResult found = PresenceApi.sync(token, ownClients(), ClientTagSettings.showOwnTag(), lookup, seen,
+                    ClientTagSettings.reportProblems() ? ClientHealth.report() : null);
+            serverFailed = false;
             if (sendSeen) {
                 pendingSeen.clear();
             }
@@ -309,6 +316,7 @@ public final class ClientTagUsers {
     }
 
     private static void retryLater(long now, Exception e) {
+        serverFailed = true;
         LOGGER.warn("Couldn't reach the ClientTag server ({}), retrying in {}s", e.toString(), backoff.failed(now));
     }
 

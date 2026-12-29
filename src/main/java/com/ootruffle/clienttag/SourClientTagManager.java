@@ -221,7 +221,9 @@ public final class SourClientTagManager {
                 nextRefresh = now + REFRESH_MS;
             }
             backoff.succeeded();
+            ClientHealth.worked(ClientIcon.SOURCLIENT);
         } catch (Exception e) {
+            ClientHealth.failed(ClientIcon.SOURCLIENT, e);
             LOGGER.warn("Couldn't reach SourClient ({}), retrying in {}s", e.toString(), backoff.failed(now));
         }
     }

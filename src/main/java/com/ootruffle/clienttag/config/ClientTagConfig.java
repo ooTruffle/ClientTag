@@ -73,6 +73,9 @@ public final class ClientTagConfig extends Config {
     @Switch(title = "Share Spotted Clients", description = "Tell the ClientTag server which clients you've seen other players on, for its statistics of which clients people use.", subcategory = "ClientTag Server")
     public boolean shareSeen = true;
 
+    @Switch(title = "Report Client Problems", description = "Tell the ClientTag server when a client's lookups keep failing, with the error, so it can be fixed. Your name, IDs and file paths are removed from the error first.", subcategory = "ClientTag Server")
+    public boolean reportProblems = true;
+
     @Switch(title = "Check for Updates", description = "Look for a newer ClientTag on GitHub when the game starts, and offer to install it. Off while Mod Update Checker is installed, which handles it instead.", subcategory = "Updates")
     public boolean checkForUpdates = true;
 
@@ -233,6 +236,7 @@ public final class ClientTagConfig extends Config {
         }
         hideIf("showOwnTag", () -> !useServer);
         hideIf("shareSeen", () -> !useServer);
+        hideIf("reportProblems", () -> !useServer);
         hideIf("sourClientSignIn", () -> !sourClientEnabled);
         hideIf("iconOrder", () -> !showOtherClients);
         hideIf("mainIconOrder", () -> showOtherClients);

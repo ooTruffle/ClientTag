@@ -200,6 +200,7 @@ final class PolyPlusPresence {
         if (!rejected.isEmpty()) {
             LOGGER.debug("{} rejected {} subscription(s)", name, rejected.size());
         }
+        ClientHealth.worked(icon);
         LOGGER.debug("{} snapshot: {} online ({} known this server)", name, users.size(), online.size());
     }
 
@@ -217,6 +218,7 @@ final class PolyPlusPresence {
             LOGGER.debug("{} error: {}", name, code);
             return;
         }
+        ClientHealth.failed(icon, "subscription rejected: " + code);
         LOGGER.warn("{} rejected subscription request {} ({}); retrying {} player(s) later",
                 name, requestId, code, batch.size());
         subscribed.removeAll(batch);
@@ -239,12 +241,14 @@ final class PolyPlusPresence {
 
     private boolean ensureConnected() {
         if (socket != null && socket.isOpen()) {
+            ClientHealth.open(icon, connectedAt);
             return true;
         }
         final long now = System.currentTimeMillis();
         if (socket != null) {
             final String reason = socket.closeReason();
             LOGGER.info("{} socket closed: {}", name, reason);
+            ClientHealth.closed(icon, connectedAt, reason);
             if (now - connectedAt >= STABLE_CONNECTION_MS) {
                 backoff = MIN_BACKOFF_MS;
             }
@@ -275,6 +279,7 @@ final class PolyPlusPresence {
         } catch (Exception e) {
             // A rejected handshake doesn't say why, so the token may be the problem - get a new one next time.
             token = null;
+            ClientHealth.failed(icon, e);
             LOGGER.warn("Couldn't connect to {} ({}), retrying in {}s", name, e.toString(), backoff / 1000);
             scheduleRetry(now);
             return false;

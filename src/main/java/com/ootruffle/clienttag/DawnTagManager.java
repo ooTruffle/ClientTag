@@ -291,12 +291,14 @@ public final class DawnTagManager {
 
     private static boolean ensureConnected() {
         if (socket != null && socket.isOpen()) {
+            ClientHealth.open(ClientIcon.DAWN, connectedAt);
             return true;
         }
         final long now = System.currentTimeMillis();
         if (socket != null) {
             final String reason = socket.closeReason();
             LOGGER.info("Dawn socket closed: {}", reason);
+            ClientHealth.closed(ClientIcon.DAWN, connectedAt, reason);
             if (now - connectedAt >= STABLE_CONNECTION_MS) {
                 backoff = MIN_BACKOFF_MS;
             }
@@ -338,6 +340,7 @@ public final class DawnTagManager {
             LOGGER.info("Connected to Dawn");
             return true;
         } catch (Exception e) {
+            ClientHealth.failed(ClientIcon.DAWN, e);
             LOGGER.warn("Couldn't connect to Dawn ({}), retrying in {}s", e.toString(), backoff / 1000);
             scheduleRetry(now);
             return false;

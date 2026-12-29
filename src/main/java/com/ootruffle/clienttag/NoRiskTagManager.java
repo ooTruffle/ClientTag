@@ -301,12 +301,14 @@ public final class NoRiskTagManager {
 
     private static boolean ensureConnected() {
         if (socket != null && socket.isOpen()) {
+            ClientHealth.open(ClientIcon.NORISK, connectedAt);
             return true;
         }
         final long now = System.currentTimeMillis();
         if (socket != null) {
             final String reason = socket.closeReason();
             LOGGER.info("NoRisk socket closed: {}", reason);
+            ClientHealth.closed(ClientIcon.NORISK, connectedAt, reason);
             if (now - connectedAt >= STABLE_CONNECTION_MS) {
                 backoff = MIN_BACKOFF_MS;
             } else {
@@ -343,6 +345,7 @@ public final class NoRiskTagManager {
             LOGGER.info("Connected to NoRisk");
             return true;
         } catch (Exception e) {
+            ClientHealth.failed(ClientIcon.NORISK, e);
             LOGGER.warn("Couldn't connect to NoRisk ({}), retrying in {}s", e.toString(), backoff / 1000);
             // The token may be what got rejected; a fresh one costs one Mojang join per (backed-off) retry.
             token = null;

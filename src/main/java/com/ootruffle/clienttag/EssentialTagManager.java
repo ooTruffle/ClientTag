@@ -206,11 +206,13 @@ public final class EssentialTagManager {
             return false;
         }
         if (socket != null && socket.isOpen()) {
+            ClientHealth.open(ClientIcon.ESSENTIAL, connectedAt);
             return true;
         }
         final long now = System.currentTimeMillis();
         if (socket != null) {
             LOGGER.info("Essential socket closed: {}", socket.closeReason());
+            ClientHealth.closed(ClientIcon.ESSENTIAL, connectedAt, socket.closeReason());
             if (socket.closeCode() == EssentialSocket.CLOSE_SUSPENDED) {
                 LOGGER.warn("Essential says this account is suspended; Essential indicators are off until restart");
                 disabled = true;
@@ -240,10 +242,12 @@ public final class EssentialTagManager {
             return true;
         } catch (EssentialSocket.OutdatedException e) {
             // Retrying won't help until the protocol version in EssentialSocket is updated.
+            ClientHealth.gaveUp(ClientIcon.ESSENTIAL, e);
             LOGGER.warn("Essential indicators are off until restart: {}", e.getMessage());
             disabled = true;
             return false;
         } catch (Exception e) {
+            ClientHealth.failed(ClientIcon.ESSENTIAL, e);
             LOGGER.warn("Couldn't connect to Essential ({}), retrying in {}s", e.toString(), backoff / 1000);
             scheduleRetry(now);
             return false;

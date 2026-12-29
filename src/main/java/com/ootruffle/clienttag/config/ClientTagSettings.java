@@ -71,6 +71,11 @@ public final class ClientTagSettings {
         return !LOADED || Present.shareSeen();
     }
 
+    /** Whether to tell the ClientTag server which clients' lookups work or keep failing (see {@link com.ootruffle.clienttag.ClientHealth}). */
+    public static boolean reportProblems() {
+        return !LOADED || Present.reportProblems();
+    }
+
     /** Whether to say in chat when a flagged player is on the same server (see {@link com.ootruffle.clienttag.LocalFlags}). */
     public static boolean flagAlerts() {
         return !LOADED || Present.flagAlerts();
@@ -201,6 +206,10 @@ public final class ClientTagSettings {
 
         static boolean shareSeen() {
             return config().shareSeen;
+        }
+
+        static boolean reportProblems() {
+            return config().reportProblems;
         }
 
         static boolean flagAlerts() {

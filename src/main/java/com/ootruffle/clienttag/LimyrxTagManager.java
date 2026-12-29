@@ -147,11 +147,14 @@ public final class LimyrxTagManager {
             lastPoll = now;
             nextPoll = now + POLL_MS;
             backoff.succeeded();
+            ClientHealth.worked(ClientIcon.LIMYRX);
         } catch (LimyrxApi.TokenRejectedException e) {
             gaveUp = true;
+            ClientHealth.gaveUp(ClientIcon.LIMYRX, e);
             players = Collections.emptySet();
             LOGGER.warn("{} - not asking Limyrx again until the game restarts", e.getMessage());
         } catch (Exception e) {
+            ClientHealth.failed(ClientIcon.LIMYRX, e);
             LOGGER.warn("Couldn't reach Limyrx ({}), retrying in {}s", e.toString(), backoff.failed(now));
         }
     }

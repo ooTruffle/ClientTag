@@ -138,7 +138,9 @@ public final class LukaTagManager {
                 nextRefresh = now + REFRESH_MS;
             }
             backoff.succeeded();
+            ClientHealth.worked(ClientIcon.LUKA);
         } catch (Exception e) {
+            ClientHealth.failed(ClientIcon.LUKA, e);
             LOGGER.warn("Couldn't reach luka ({}), retrying in {}s", e.toString(), backoff.failed(now));
         }
     }

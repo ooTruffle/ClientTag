@@ -117,9 +117,11 @@ public final class VeloTagManager {
             try {
                 online = Collections.unmodifiableMap(VeloApi.online());
                 fetched = true;
+                ClientHealth.worked(ClientIcon.VELO);
                 backoff = MIN_BACKOFF_MS;
                 nextFetch = now + REFRESH_MS;
             } catch (Exception e) {
+                ClientHealth.failed(ClientIcon.VELO, e);
                 LOGGER.warn("Couldn't reach Velo ({}), retrying in {}s", e.toString(), backoff / 1000);
                 nextFetch = now + backoff;
                 backoff = Math.min(backoff * 2, MAX_BACKOFF_MS);

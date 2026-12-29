@@ -19,7 +19,7 @@ node server.mjs
 | `TRUST_CF` | `1`         | Read the client IP from `CF-Connecting-IP` (for login rate limits), only on requests from cloudflared - see `TRUSTED_PROXIES`. |
 | `TRUSTED_PROXIES` | (unset) | Comma-separated IPs of other machines running cloudflared for this server, e.g. a Proxmox host `192.168.40.100`. This machine is always trusted. |
 | `ADMIN_PASSWORD` | (unset) | Turns on the `/admin` page, behind HTTP Basic auth with this password (any username). |
-| `PLAYERS_FILE` | `players.json` next to `server.mjs` | Every player who has ever logged in (name, UUID, first seen, last login, ClientTag icon color, every client they've reported). |
+| `PLAYERS_FILE` | `players.json` next to `server.mjs` | Every player who has ever logged in (name, UUID, first seen, last login, ClientTag icon color, every client they've reported, last Minecraft version). |
 | `HISTORY_FILE` | `history.json` next to `server.mjs` | The number of live ClientTag users and spotted players on each client, every 5 minutes, for the last 90 days (counts only, no names or UUIDs). About 5 MB when full. |
 | `SEEN_FILE` | `seen.json` next to `server.mjs` | Every client each spotted player was ever seen on, keyed by a salted hash of their UUID (the salt is in the file). It can't be turned back into a list of players, but someone with the file and a UUID could check that one player. At most 500,000 players. |
 
@@ -50,7 +50,9 @@ and all of this is in memory, gone on restart.
 It also lists every player who has logged in (from `PLAYERS_FILE`), whether they're online and
 showing their ClientTag icon, with a color picker for that icon. Their Client column shows the
 client they're on now if they're online, then in grey every other client they've used (the
-filter box matches client names too). Players are white until given a
+filter box matches client names and game versions too). Game version is the Minecraft version from
+their User-Agent, in grey if they're offline (the last one they were on); players from before this
+was added show – until they next play. Players are white until given a
 color; other ClientTag users pick up a change on their next heartbeat (~30 s).
 
 Graphs show which clients people use, both for ClientTag users (what they say they're on) and
@@ -74,6 +76,19 @@ trust: a signed-in user could send made-up ones.
 
 For a second lock, put `/admin*` behind Cloudflare Access too.
 
+### Problems
+
+The Problems tab shows which clients' lookups are broken, as reported by the mod: how many live
+users each client works and fails for right now, and every error reported since startup with the
+number of users and the ClientTag and Minecraft versions it came from. One user failing is usually
+their own connection or account; everyone failing means the client changed something.
+
+The mod only reports a client after 3 failures in a row over at least a minute (or straight away
+if it has given up on it until a restart), and leaves out failed Mojang logins and times when it couldn't reach this
+server either. It can't notice a service that still answers but with wrong or empty results. Names,
+UUIDs, tokens, IPs and file paths are removed from errors before they're sent. Reports are kept in memory
+only and the page shows no names with them. Users can turn this off (*Report Client Problems*).
+
 ## Running it behind a Cloudflare Tunnel
 
 ```yaml
@@ -94,7 +109,7 @@ The mod uses `https://clienttags.fluffykiwi.net` (`PresenceApi.DEFAULT_URL`); la
 | Request | Body | Response |
 |---|---|---|
 | `POST /v1/login` | `{ name, serverId }`, sent after a Mojang session join with `serverId` | `{ token, uuid, expiresIn }` |
-| `POST /v1/sync` (Bearer token) | `{ clients: ["lunar", ...], showTag, lookup: [uuid, ...], seen?: { uuid: ["lunar", ...] } }` (at most 512 each) | `{ users: { uuid: ["lunar"] }, tags: { uuid: rgb } }` |
+| `POST /v1/sync` (Bearer token) | `{ clients: ["lunar", ...], showTag, lookup: [uuid, ...], seen?: { uuid: ["lunar", ...] }, health?: { ok: ["lunar", ...], failing: { dawn: { error, forMs } } } }` (at most 512 each) | `{ users: { uuid: ["lunar"] }, tags: { uuid: rgb } }` |
 | `POST /v1/leave` (Bearer token) | `{}` | `{}` |
 | `GET /health` | | `{ ok: true }` |
 | `POST /admin/color` (Basic auth, JSON from the admin page only) | `{ uuid, color: "#rrggbb" \| null }` | `{}` |

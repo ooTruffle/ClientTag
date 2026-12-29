@@ -42,8 +42,8 @@ public final class Consent {
             + "ClientTag also tells the ClientTag server which client you're really on, so other ClientTag "
             + "users see your real tag. Anyone can look players up on that server - including those clients' "
             + "developers - so it could be used to find ClientTag users. It also tells the server which "
-            + "clients you've seen other players on, for its statistics. You can turn both off in /clienttag "
-            + "(needs OneConfig).\n"
+            + "clients you've seen other players on, for its statistics, and which clients' lookups fail, so "
+            + "they can be fixed. You can turn these off in /clienttag (needs OneConfig).\n"
             + "\n"
             + "Enable ClientTag?";
     private static final String YES = "I understand, enable";
@@ -137,6 +137,7 @@ public final class Consent {
                 + "# other players use. This may break those services' terms of service and get your account banned or restricted.\n"
                 + "# It also tells the ClientTag server (clienttags.fluffykiwi.net) which client you're on,\n"
                 + "# and anyone can look players up there, and which clients you've seen other players on.\n"
+                + "# It's also told which clients' lookups fail, with the error.\n"
                 + "#\n"
                 + "# Set accepted=true to agree to this without the in-game prompt.\n"
                 + "accepted=" + accepted + "\n"

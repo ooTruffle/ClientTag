@@ -22,6 +22,7 @@
   h1 { font-size: 20px; margin: 0; }
   h2 { font-size: 15px; margin: 0 0 10px; }
   .muted { color: var(--muted); }
+  .bad { color: var(--c-cosmetica); font-weight: 600; }
   .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 20px; }
   .tile, section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
   .tile { padding: 12px 14px; }
@@ -40,7 +41,7 @@
   td.time { white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
   td.clients { min-width: 140px; }
   td.clients > div { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
-  td.clients .client { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
+  .client { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
   .tabs { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid var(--line); overflow-x: auto; }
   .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 8px 12px; color: var(--muted); white-space: nowrap; }
   .tabs button:hover { color: var(--text); }
@@ -110,6 +111,7 @@
     <button role="tab" id="tab-overview" aria-controls="overview">Overview</button>
     <button role="tab" id="tab-clients" aria-controls="clientStats">Clients</button>
     <button role="tab" id="tab-players" aria-controls="playersPanel">Players</button>
+    <button role="tab" id="tab-problems" aria-controls="problemsPanel">Problems</button>
     <button role="tab" id="tab-agents" aria-controls="agentsPanel">User agents</button>
     <button role="tab" id="tab-requests" aria-controls="requestsPanel">Requests</button>
   </div>
@@ -121,6 +123,7 @@
     <div class="tile"><div class="muted" title="Spotted players from the latest batches, which the mod sends every 5 minutes">Players spotted (last 5 min)</div><div class="value" id="seenLive">–</div></div>
     <div class="tile"><div class="muted">Known players</div><div class="value" id="playerCount">–</div></div>
     <div class="tile"><div class="muted">Players ever spotted</div><div class="value" id="seenPlayers">–</div></div>
+    <div class="tile"><div class="muted" title="Clients whose lookups keep failing for at least one live user; see the Problems tab">Clients failing now</div><div class="value" id="failingCount">–</div></div>
     <div class="tile"><div class="muted">Signed-in tokens</div><div class="value" id="tokens">–</div></div>
     <div class="tile"><div class="muted">User agents</div><div class="value" id="agentCount">–</div></div>
     <div class="tile"><div class="muted">Uptime</div><div class="value" id="uptime">–</div></div>
@@ -197,12 +200,38 @@
     <div class="bar">
       <h2>Players</h2>
       <span class="muted">ClientTag icon color, shown to other ClientTag users within ~30 s. White unless set.</span>
-      <input type="search" id="playerFilter" placeholder="Filter by name or UUID">
+      <input type="search" id="playerFilter" placeholder="Filter by name, UUID, version or client">
     </div>
     <div class="scroll">
       <table>
-        <thead><tr><th>Player</th><th>UUID</th><th>Client</th><th>Icon shown</th><th>Color</th><th>First seen</th><th>Last login</th></tr></thead>
+        <thead><tr><th>Player</th><th>UUID</th><th title="Minecraft version they're on, or in grey the last one they were on">Game version</th><th>Client</th><th>Icon shown</th><th>Color</th><th>First seen</th><th>Last login</th></tr></thead>
         <tbody id="players"></tbody>
+      </table>
+    </div>
+  </section>
+  </div>
+
+  <div class="panel" role="tabpanel" id="problemsPanel" aria-labelledby="tab-problems" hidden>
+
+  <section>
+    <div class="bar">
+      <h2>Client lookups right now</h2>
+      <span class="muted">Whether ClientTag can reach each client, by live users who report it. A client only counts as failing after 3 failures in a row over a minute.</span>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Client</th><th>Status</th><th>Works for</th><th>Fails for</th></tr></thead>
+        <tbody id="health"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Errors since startup</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Client</th><th>Error</th><th title="Live users it's failing for right now">Now</th><th title="Everyone who has reported it">Users</th><th>Versions</th><th>First</th><th>Last</th></tr></thead>
+        <tbody id="problems"></tbody>
       </table>
     </div>
   </section>
@@ -319,6 +348,7 @@
     name.firstChild.className = "dot";
     name.append(document.createElement("span"));
     cell(row, uuid, "uuid");
+    cell(row, "");
     cell(row, "", "clients");
     cell(row, "");
     const colorCell = cell(row, "");
@@ -377,9 +407,12 @@
     const rows = [];
     for (const p of data.players) {
       const ever = p.clients ?? [];
-      if (filter && !`${p.name} ${p.uuid} ${ever.map(clientName).join(" ")}`.toLowerCase().includes(filter)) continue;
+      if (filter && !`${p.name} ${p.uuid} ${p.version ?? ""} ${ever.map(clientName).join(" ")}`.toLowerCase().includes(filter)) continue;
       const row = playerRow(p.uuid);
-      const [name, , clients, shown, color, first, last] = row.children;
+      const [name, , version, clients, shown, color, first, last] = row.children;
+      version.textContent = p.version ?? "–";
+      version.className = p.online && p.version ? "" : "muted";
+      version.title = !p.version ? "Not known until they next play" : p.online ? "On it now" : "Last played on";
       renderPlayerClients(clients, p.onClients, ever);
       name.firstChild.className = p.online ? "dot on" : "dot";
       name.firstChild.title = p.online ? "Online" : "Offline";
@@ -393,6 +426,47 @@
       rows.push(row);
     }
     body.replaceChildren(...rows);
+  }
+
+  function clientCell(row, id) {
+    const tag = document.createElement("span");
+    tag.className = "client";
+    tag.append(key(id), clientName(id));
+    cell(row, "").append(tag);
+  }
+
+  function emptyRow(text, columns) {
+    const row = document.createElement("tr");
+    cell(row, text, "muted").colSpan = columns;
+    return row;
+  }
+
+  function renderProblems() {
+    const health = Object.entries(data.health ?? {}).sort((a, b) => b[1].failing - a[1].failing || byOrder(a[0], b[0]));
+    $("failingCount").textContent = health.filter(([, h]) => h.failing).length;
+    $("health").replaceChildren(...health.map(([id, h]) => {
+      const row = document.createElement("tr");
+      clientCell(row, id);
+      cell(row, !h.failing ? "Working" : h.ok ? "Failing for some" : "Failing", h.failing ? "bad" : "");
+      cell(row, h.ok, "num");
+      cell(row, h.failing, "num");
+      return row;
+    }));
+    if (!health.length) $("health").append(emptyRow("No live user has reported yet", 4));
+
+    const problems = data.problems ?? [];
+    $("problems").replaceChildren(...problems.map((p) => {
+      const row = document.createElement("tr");
+      clientCell(row, p.id);
+      cell(row, p.error, "ua");
+      cell(row, p.now, p.now ? "num bad" : "num");
+      cell(row, p.users, "num");
+      cell(row, p.versions.join(", "));
+      cell(row, dateTime(p.first), "time");
+      cell(row, dateTime(p.last), "time");
+      return row;
+    }));
+    if (!problems.length) $("problems").append(emptyRow("None reported", 7));
   }
 
   async function setColor(uuid, color) {
@@ -439,6 +513,7 @@
     renderBars($("topSeen"), data.everSeen, OVERVIEW_ROWS);
     $("topAgents").replaceChildren(...data.agents.slice(0, OVERVIEW_ROWS).map(agentRow));
     renderPlayers();
+    renderProblems();
 
     const agentFilter = $("agentFilter").value.toLowerCase();
     const agents = $("agents");

@@ -130,10 +130,12 @@ public final class CosmeticaTagManager {
             try {
                 status = CosmeticaApi.lookup(uuid);
             } catch (Exception e) {
+                ClientHealth.failed(ClientIcon.COSMETICA, e);
                 LOGGER.warn("Couldn't reach Cosmetica ({}), retrying in {}s", e.toString(), backoff.failed(now));
                 return;
             }
             backoff.succeeded();
+            ClientHealth.worked(ClientIcon.COSMETICA);
             nextCheck.put(uuid, now + (status == CosmeticaApi.Status.NOT_A_USER ? NON_USER_REFRESH_MS : USER_REFRESH_MS));
             if (status == CosmeticaApi.Status.ONLINE) {
                 online.add(uuid);

@@ -214,12 +214,14 @@ public final class LabyModTagManager {
 
     private static boolean ensureConnected() {
         if (socket != null && socket.isOpen()) {
+            ClientHealth.open(ClientIcon.LABYMOD, connectedAt);
             return true;
         }
         final long now = System.currentTimeMillis();
         if (socket != null) {
             final String reason = socket.closeReason();
             LOGGER.info("LabyConnect socket closed: {}", reason);
+            ClientHealth.closed(ClientIcon.LABYMOD, connectedAt, reason);
             if (now - connectedAt >= STABLE_CONNECTION_MS) {
                 backoff = MIN_BACKOFF_MS;
             }
@@ -271,6 +273,7 @@ public final class LabyModTagManager {
             LOGGER.info("Connected to LabyConnect");
             return true;
         } catch (Exception e) {
+            ClientHealth.failed(ClientIcon.LABYMOD, e);
             LOGGER.warn("Couldn't connect to LabyConnect ({}), retrying in {}s", e.toString(), backoff / 1000);
             scheduleRetry(now);
             return false;

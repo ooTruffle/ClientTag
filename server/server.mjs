@@ -4,10 +4,11 @@
 //
 //   POST /v1/login  { name, serverId }  -> { token, uuid, expiresIn }
 //        after the client did a Mojang session server join with serverId (checked via hasJoined)
-//   POST /v1/sync   { clients: [id], showTag, lookup: [uuid], seen?: { uuid: [id] } } -> { users: { uuid: [id] }, tags: { uuid: rgb } }
+//   POST /v1/sync   { clients: [id], showTag, lookup: [uuid], seen?: { uuid: [id] }, health? } -> { users: { uuid: [id] }, tags: { uuid: rgb } }
 //        (Authorization: Bearer <token>) - refreshes our presence, answers for live users only;
 //        tags are the users whose ClientTag icon is drawn, in their color (white unless the admin set one);
-//        seen is the clients the user spotted other players on (empty lists are ignored), for the statistics
+//        seen is the clients the user spotted other players on (empty lists are ignored), for the statistics;
+//        health is { ok: [id], failing: { id: { error, forMs } } }: which clients' lookups work for the user, for the admin page
 //   POST /v1/leave  -> drops our presence
 //   GET  /health    -> ok
 //   GET  /admin     -> request log and User-Agent stats (HTTP Basic auth, password = ADMIN_PASSWORD)
@@ -15,7 +16,7 @@
 //   GET  /admin/history?range=day|week|month|all -> live and spotted players per client over time, for the graphs
 //
 // Written to disk: the list of players who ever logged in (name, UUID, first/last seen, color,
-// clients they've reported) in PLAYERS_FILE, so the admin can give them colors; a count of live
+// clients they've reported, Minecraft version) in PLAYERS_FILE, so the admin can give them colors; a count of live
 // users and spotted players per client every SAMPLE_MS in HISTORY_FILE (counts only, no names or
 // UUIDs); and in SEEN_FILE, the clients each spotted player was ever seen on, under a salted hash of
 // their UUID rather than the UUID itself, since they never signed up for any of this.
@@ -61,14 +62,15 @@ const MAX_BODY = 128 * 1024; // a full lookup plus a full seen
 const MAX_LOOKUP = 512;
 const LOG_SIZE = 2000;
 const MAX_AGENTS = 5000;
+const MAX_PROBLEMS = 500;
 const CLIENT_IDS = new Set(["polyplus", "lunar", "badlion", "dawn", "essential", "norisk", "labymod", "cosmetica", "alpine", "cmclient", "velo", "solar", "solartweaks", "gala", "limyrx", "luka", "axolotl", "sourclient"]);
 const DEFAULT_TAG_COLOR = 0xffffff;
 
 // token -> { uuid, expires }
 const tokens = new Map();
-// uuid -> { clients, showTag, expires }
+// uuid -> { clients, showTag, health, expires }
 const presence = new Map();
-// uuid -> { name, first, last, color? } for everyone who ever logged in; kept in PLAYERS_FILE
+// uuid -> { name, first, last, color?, clients?, version? } for everyone who ever logged in; kept in PLAYERS_FILE
 const players = loadPlayers();
 let playersSaveTimer = null;
 // { t, live, c: { id: count }, seen, s: { id: count } } every SAMPLE_MS, oldest first: live ClientTag
@@ -89,6 +91,10 @@ const requestLog = [];
 // User-Agent -> { count, first, last, users }, since startup; users is uuid -> { count, last } for the
 // signed-in players whose requests carried it
 const agents = new Map();
+// "id\nerror" -> { id, error, first, last, users, versions }: every error a client's lookups were reported
+// failing with, since startup; users is a set of uuids (only ever counted), versions the ClientTag and
+// Minecraft versions it was reported from
+const problems = new Map();
 const startedAt = Date.now();
 
 // uuid is the signed-in player who sent the request, if any; it's only kept per User-Agent, not in the log.
@@ -311,6 +317,8 @@ function admin(req, res, path, ip) {
       seenClients: spotted.clients,
       everSeen,
       seenPlayers: seen.players.size,
+      health: healthCounts(now),
+      problems: problemList(now),
       players: [...players].map(([uuid, p]) => {
         const entry = presence.get(uuid);
         const online = !!entry && entry.expires > now;
@@ -432,13 +440,16 @@ async function login(body, ip) {
   return [200, { token, uuid, expiresIn: TOKEN_TTL_MS / 1000 }];
 }
 
-function sync(session, body) {
+function sync(session, body, ua) {
   if (limited(`sync:${session.uuid}`, 30, 60_000)) return [429, { error: "slow down" }];
   const clients = Array.isArray(body.clients)
     ? [...new Set(body.clients.filter((id) => CLIENT_IDS.has(id)))]
     : [];
-  presence.set(session.uuid, { clients, showTag: body.showTag === true, expires: Date.now() + PRESENCE_TTL_MS });
+  const health = readHealth(body.health);
+  if (health) recordProblems(session.uuid, health, ua);
+  presence.set(session.uuid, { clients, showTag: body.showTag === true, health, expires: Date.now() + PRESENCE_TTL_MS });
   rememberClients(session.uuid, clients);
+  rememberVersion(session.uuid, ua);
   if (body.seen && typeof body.seen === "object" && !Array.isArray(body.seen)) recordSightings(session.uuid, body.seen);
 
   const users = {};
@@ -469,6 +480,79 @@ function rememberClients(uuid, clients) {
     player.clients = [...used].sort();
     savePlayers();
   }
+}
+
+// The versions in "ClientTag/1.2.16 (Minecraft 1.21.8; Fabric)", or null for any other User-Agent.
+function versions(ua) {
+  const match = /^ClientTag\/(\S{1,40}) \(Minecraft ([^;()]{1,40});/.exec(ua ?? "");
+  return match && { mod: match[1], minecraft: match[2] };
+}
+
+// A sync's health, with only clients we know and errors cut to size; null if it has none (older
+// versions of the mod, or reporting turned off).
+function readHealth(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const failing = {};
+  if (raw.failing && typeof raw.failing === "object") {
+    for (const id of CLIENT_IDS) {
+      const problem = Object.hasOwn(raw.failing, id) ? raw.failing[id] : null;
+      if (!problem || typeof problem !== "object") continue;
+      const error = String(typeof problem.error === "string" ? problem.error : "").replace(/[\x00-\x1f\x7f]+/g, " ").trim().slice(0, 200);
+      failing[id] = { error: error || "unknown error", forMs: Number.isFinite(problem.forMs) ? Math.max(0, problem.forMs) : 0 };
+    }
+  }
+  const ok = Array.isArray(raw.ok) ? [...new Set(raw.ok.filter((id) => CLIENT_IDS.has(id) && !failing[id]))] : [];
+  return { ok, failing };
+}
+
+function recordProblems(uuid, health, ua) {
+  const now = Date.now();
+  const from = versions(ua);
+  for (const [id, { error, forMs }] of Object.entries(health.failing)) {
+    const key = `${id}\n${error}`;
+    let problem = problems.get(key);
+    if (!problem) {
+      // Forget the oldest rather than grow forever on errors that are never the same twice.
+      if (problems.size >= MAX_PROBLEMS) problems.delete(problems.keys().next().value);
+      problem = { id, error, first: now, users: new Set(), versions: new Set() };
+      problems.set(key, problem);
+    }
+    problem.first = Math.min(problem.first, now - Math.min(forMs, 24 * 60 * 60 * 1000));
+    problem.last = now;
+    problem.users.add(uuid);
+    if (from && problem.versions.size < 50) problem.versions.add(`${from.mod} on ${from.minecraft}`);
+  }
+}
+
+// Per client, how many live users its lookups work and fail for right now.
+function healthCounts(now) {
+  const counts = {};
+  for (const { health, expires } of presence.values()) {
+    if (!health || expires <= now) continue;
+    for (const id of health.ok) (counts[id] ??= { ok: 0, failing: 0 }).ok++;
+    for (const id of Object.keys(health.failing)) (counts[id] ??= { ok: 0, failing: 0 }).failing++;
+  }
+  return counts;
+}
+
+// Every error reported since startup, those failing for someone right now first.
+function problemList(now) {
+  const live = new Map();
+  for (const { health, expires } of presence.values()) {
+    if (!health || expires <= now) continue;
+    for (const [id, { error }] of Object.entries(health.failing)) live.set(`${id}\n${error}`, (live.get(`${id}\n${error}`) ?? 0) + 1);
+  }
+  return [...problems].map(([key, p]) => ({ ...p, users: p.users.size, versions: [...p.versions].sort(), now: live.get(key) ?? 0 }))
+    .sort((x, y) => y.now - x.now || y.last - x.last);
+}
+
+// The Minecraft version a player is on (or was last).
+function rememberVersion(uuid, ua) {
+  const player = players.get(uuid);
+  const version = versions(ua)?.minecraft;
+  if (!player || !version || version === "unknown" || version === player.version) return;
+  player.version = version;
+  savePlayers();
 }
 
 // What a ClientTag user spotted other players on. ClientTag users are skipped: they report their
@@ -577,7 +661,7 @@ const server = createServer(async (req, res) => {
     const session = authenticate(req);
     if (!session) return send(res, 401, { error: "unauthorized" });
     uuid = session.uuid;
-    if (path === "/v1/sync") return send(res, ...sync(session, body));
+    if (path === "/v1/sync") return send(res, ...sync(session, body, req.headers["user-agent"]));
     if (path === "/v1/leave") {
       presence.delete(session.uuid);
       return send(res, 200, {});
