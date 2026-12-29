@@ -407,9 +407,16 @@ async function login(body, ip) {
   usedServerIds.set(serverId, Date.now() + SERVER_ID_TTL_MS);
 
   const url = `https://sessionserver.mojang.com/session/minecraft/hasJoined?username=${encodeURIComponent(name)}&serverId=${serverId}`;
-  const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
-  if (response.status !== 200) return [401, { error: "session not verified" }];
-  const profile = await response.json();
+  let response, profile;
+  try {
+    response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+    if (response.status !== 200) return [401, { error: "session not verified" }];
+    profile = await response.json();
+  } catch (e) {
+    // Mojang down or slow: say so rather than log a stack trace for every login meanwhile.
+    console.warn(`Couldn't check a login with Mojang: ${e}`);
+    return [502, { error: "couldn't reach Mojang" }];
+  }
   if (typeof profile?.id !== "string" || !/^[0-9a-fA-F]{32}$/.test(profile.id)) return [502, { error: "bad Mojang response" }];
 
   const uuid = dashed(profile.id);

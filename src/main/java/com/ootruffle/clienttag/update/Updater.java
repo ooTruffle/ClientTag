@@ -403,8 +403,9 @@ public final class Updater {
         Files.write(tmp, data);
         Files.move(tmp, staged, StandardCopyOption.REPLACE_EXISTING);
         final Path target = jar.resolveSibling(release.assetName);
-        Files.write(dir().resolve(PENDING_FILE), (release.version + "\n" + staged + "\n" + jar + "\n" + target + "\n")
-                .getBytes(StandardCharsets.UTF_8));
+        // The SHA-256 goes along too, so a later session can check the download is still intact.
+        Files.write(dir().resolve(PENDING_FILE), (release.version + "\n" + staged + "\n" + jar + "\n" + target + "\n"
+                + release.sha256 + "\n").getBytes(StandardCharsets.UTF_8));
         installOnExit(release.version, staged, jar, target);
         LOGGER.info("Downloaded ClientTag {} ({} bytes, SHA-256 ok); it's installed when the game closes",
                 release.version, data.length);
@@ -424,8 +425,16 @@ public final class Updater {
                 return;
             }
             final Path staged = Path.of(lines.get(1));
-            // A download for another build (the mod was moved to another Minecraft version since) isn't installed.
-            if (!Files.isRegularFile(staged) || !staged.getFileName().toString().endsWith("-" + buildTarget() + ".jar")) {
+            // A download for another build (the mod was moved to another Minecraft version since) isn't installed,
+            // and neither is anything outside our own update folder.
+            if (!staged.startsWith(dir()) || !Files.isRegularFile(staged)
+                    || !staged.getFileName().toString().endsWith("-" + buildTarget() + ".jar")) {
+                cleanUp(lines.get(1));
+                return;
+            }
+            // Pending files from before the hash was kept have none; those are installed as before.
+            if (lines.size() >= 5 && !lines.get(4).isEmpty() && !sha256(Files.readAllBytes(staged)).equals(lines.get(4))) {
+                LOGGER.warn("The downloaded ClientTag {} no longer matches its SHA-256; discarding it", lines.get(0));
                 cleanUp(lines.get(1));
                 return;
             }

@@ -154,6 +154,14 @@ public final class SourClientTagManager {
         nextRefresh = 0L;
         nextAttempt = 0L;
         backoff = MIN_BACKOFF_MS;
+        // SourClient's icon (or its sign-in) is off: sync() won't run again until it's back on, so
+        // forget the token and friends list now rather than keep them around until then.
+        if (!signInWanted) {
+            token = null;
+            tokenFor = null;
+            friends = null;
+            nextFriends = 0L;
+        }
     }
 
     /** Signs in and reads the friends list once a minute while sign-in is on; forgets both once it's off. */
