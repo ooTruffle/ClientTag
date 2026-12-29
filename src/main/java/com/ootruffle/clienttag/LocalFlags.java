@@ -33,7 +33,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.regex.Pattern;
 import net.fabricmc.loader.api.FabricLoader;
 import org.apache.logging.log4j.LogManager;
@@ -89,11 +88,7 @@ public final class LocalFlags {
     /** Chat lines waiting for the client thread. */
     private static final Queue<List<ChatPart>> messages = new ConcurrentLinkedQueue<>();
     /** Mojang lookups and saving. */
-    private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor(r -> {
-        final Thread thread = new Thread(r, "ClientTag-Flags");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private static final ExecutorService EXECUTOR = Tracking.worker("ClientTag-Flags");
 
     // Client thread only.
     private static String lastAddress;

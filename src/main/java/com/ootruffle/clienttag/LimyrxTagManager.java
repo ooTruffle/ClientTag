@@ -6,12 +6,10 @@ import com.ootruffle.clienttag.platform.Platform;
 import com.ootruffle.clienttag.render.ClientIcon;
 import java.util.Collections;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -39,7 +37,6 @@ public final class LimyrxTagManager {
     private static final int COLOR = 0x0091FF;
 
     private static final int SYNC_INTERVAL_TICKS = 20;
-    private static final int MAX_TRACKED = 512;
     private static final long POLL_MS = 15_000L;
     /** The earliest another poll can follow one made to answer a newly seen player. */
     private static final long URGENT_SPACING_MS = 3_000L;
@@ -50,11 +47,7 @@ public final class LimyrxTagManager {
     private static volatile Set<UUID> players = Collections.emptySet();
     private static final Answers answers = new Answers(0);
     private static final AtomicReference<Set<UUID>> pendingTracked = new AtomicReference<>();
-    private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor(r -> {
-        final Thread thread = new Thread(r, "ClientTag-Limyrx");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private static final ExecutorService EXECUTOR = Tracking.worker("ClientTag-Limyrx");
 
     /** Set once Limyrx has rejected the shared token; never asked again this launch. */
     private static volatile boolean gaveUp;
@@ -67,8 +60,7 @@ public final class LimyrxTagManager {
     private static boolean active;
     private static long lastPoll;
     private static long nextPoll;
-    private static long nextAttempt;
-    private static long backoff = MIN_BACKOFF_MS;
+    private static final Tracking.Backoff backoff = new Tracking.Backoff(MIN_BACKOFF_MS, MAX_BACKOFF_MS);
 
     private LimyrxTagManager() {}
 
@@ -102,24 +94,11 @@ public final class LimyrxTagManager {
         }
         tickCounter = 0;
 
-        final UUID self = platform.localPlayerId();
         // Players asked about with /clienttag who first, so they're never past the limit.
-        final Set<UUID> tracked = new LinkedHashSet<>();
-        for (UUID uuid : WhoCommand.wanted()) {
-            addTracked(tracked, uuid, self);
-        }
-        platform.forEachWorldPlayer((uuid, textures) -> addTracked(tracked, uuid, self));
-        platform.forEachTabListPlayer((uuid, textures) -> addTracked(tracked, uuid, self));
+        final Set<UUID> tracked = Tracking.players();
         // Coalesce: if the background thread is still busy, the newest snapshot wins.
         if (pendingTracked.getAndSet(tracked) == null) {
             EXECUTOR.execute(LimyrxTagManager::sync);
-        }
-    }
-
-    private static void addTracked(Set<UUID> tracked, UUID uuid, UUID self) {
-        // Real accounts have v4 UUIDs; server-side NPCs can't be running Limyrx.
-        if (uuid != null && uuid.version() == 4 && !uuid.equals(self) && tracked.size() < MAX_TRACKED) {
-            tracked.add(uuid);
         }
     }
 
@@ -129,8 +108,7 @@ public final class LimyrxTagManager {
         answers.clear();
         lastPoll = 0L;
         nextPoll = 0L;
-        nextAttempt = 0L;
-        backoff = MIN_BACKOFF_MS;
+        backoff.reset();
     }
 
     private static void sync() {
@@ -139,7 +117,7 @@ public final class LimyrxTagManager {
             return;
         }
         final long now = System.currentTimeMillis();
-        if (now < nextAttempt) {
+        if (backoff.waiting(now)) {
             return;
         }
         // A player nobody has asked about yet (a new arrival, or /clienttag who) is worth a poll of its own.
@@ -168,15 +146,13 @@ public final class LimyrxTagManager {
             answers.answered(tracked);
             lastPoll = now;
             nextPoll = now + POLL_MS;
-            backoff = MIN_BACKOFF_MS;
+            backoff.succeeded();
         } catch (LimyrxApi.TokenRejectedException e) {
             gaveUp = true;
             players = Collections.emptySet();
             LOGGER.warn("{} - not asking Limyrx again until the game restarts", e.getMessage());
         } catch (Exception e) {
-            LOGGER.warn("Couldn't reach Limyrx ({}), retrying in {}s", e.toString(), backoff / 1000);
-            nextAttempt = now + backoff;
-            backoff = Math.min(backoff * 2, MAX_BACKOFF_MS);
+            LOGGER.warn("Couldn't reach Limyrx ({}), retrying in {}s", e.toString(), backoff.failed(now));
         }
     }
 

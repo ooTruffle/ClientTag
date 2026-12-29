@@ -9,7 +9,6 @@ import com.ootruffle.clienttag.platform.SessionJoins;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -17,7 +16,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -41,7 +39,6 @@ public final class EssentialTagManager {
     private static final String ICON_SLOT = "ICON";
 
     private static final int SYNC_INTERVAL_TICKS = 20;
-    private static final int MAX_TRACKED = 512;
     private static final int MAX_BATCH = 100;
     private static final long MIN_BACKOFF_MS = 10_000;
     private static final long MAX_BACKOFF_MS = 300_000;
@@ -52,11 +49,7 @@ public final class EssentialTagManager {
     private static final Map<UUID, Map<String, String>> equippedByPlayer = new ConcurrentHashMap<>();
     private static final Answers answers = new Answers(3_000);
     private static final AtomicReference<Set<UUID>> pendingTracked = new AtomicReference<>();
-    private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor(r -> {
-        final Thread thread = new Thread(r, "ClientTag-Essential");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private static final ExecutorService EXECUTOR = Tracking.worker("ClientTag-Essential");
 
     // Client thread only.
     private static String lastAddress;
@@ -111,25 +104,11 @@ public final class EssentialTagManager {
         }
         tickCounter = 0;
 
-        final UUID self = platform.localPlayerId();
         // Players asked about with /clienttag who first, so they're never past the limit.
-        final Set<UUID> tracked = new LinkedHashSet<>();
-        for (UUID uuid : WhoCommand.wanted()) {
-            addTracked(tracked, uuid, self);
-        }
-        platform.forEachWorldPlayer((uuid, textures) -> addTracked(tracked, uuid, self));
-        platform.forEachTabListPlayer((uuid, textures) -> addTracked(tracked, uuid, self));
+        final Set<UUID> tracked = Tracking.playersNotHiddenFrom(ClientIcon.ESSENTIAL, Tracking.MAX_TRACKED, false);
         // Coalesce: if the background thread is still busy (e.g. connecting), the newest snapshot wins.
         if (pendingTracked.getAndSet(tracked) == null) {
             EXECUTOR.execute(EssentialTagManager::sync);
-        }
-    }
-
-    private static void addTracked(Set<UUID> tracked, UUID uuid, UUID self) {
-        // Real accounts have v4 UUIDs; Essential skips NPCs and nicked players (anything else) too.
-        if (uuid != null && uuid.version() == 4 && !uuid.equals(self) && tracked.size() < MAX_TRACKED
-                && !ClientTagUsers.hides(uuid, ClientIcon.ESSENTIAL)) {
-            tracked.add(uuid);
         }
     }
 

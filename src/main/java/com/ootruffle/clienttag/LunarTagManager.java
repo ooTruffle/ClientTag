@@ -20,7 +20,6 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import net.fabricmc.loader.api.FabricLoader;
@@ -53,11 +52,7 @@ public final class LunarTagManager {
     private static final Map<UUID, Integer> lunarColors = new ConcurrentHashMap<>();
     private static final Answers answers = new Answers(0);
     private static final AtomicReference<Set<UUID>> pendingVisible = new AtomicReference<>();
-    private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor(r -> {
-        final Thread thread = new Thread(r, "ClientTag");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private static final ExecutorService EXECUTOR = Tracking.worker("ClientTag");
 
     // Client thread only.
     private static String lastAddress;

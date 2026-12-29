@@ -13,7 +13,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -51,11 +50,7 @@ public final class BadlionTagManager {
     private static final Set<UUID> players = ConcurrentHashMap.newKeySet();
     private static final Answers answers = new Answers(0);
     private static final AtomicReference<Set<UUID>> pendingVisible = new AtomicReference<>();
-    private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor(r -> {
-        final Thread thread = new Thread(r, "ClientTag-Badlion");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private static final ExecutorService EXECUTOR = Tracking.worker("ClientTag-Badlion");
 
     // Client thread only.
     private static String lastAddress;

@@ -16,7 +16,6 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicReference;
 import org.apache.logging.log4j.LogManager;
@@ -50,11 +49,7 @@ public final class LabyModTagManager {
     private static final Map<UUID, Integer> users = new ConcurrentHashMap<>();
     private static final Answers answers = new Answers(3_000);
     private static final AtomicReference<Map<UUID, String>> pendingTracked = new AtomicReference<>();
-    private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor(r -> {
-        final Thread thread = new Thread(r, "ClientTag-LabyMod-Sync");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private static final ExecutorService EXECUTOR = Tracking.worker("ClientTag-LabyMod-Sync");
 
     // Client thread only.
     private static String lastAddress;

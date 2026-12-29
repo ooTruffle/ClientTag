@@ -6,7 +6,6 @@ import com.ootruffle.clienttag.platform.Platform;
 import com.ootruffle.clienttag.render.ClientIcon;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -14,7 +13,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -38,7 +36,6 @@ public final class CosmeticaTagManager {
     private static final int COLOR = 0xFFFFFF;
 
     private static final int SYNC_INTERVAL_TICKS = 20;
-    private static final int MAX_TRACKED = 512;
     /** Lookups per sync (one a second), so at most 4 requests a second. */
     private static final int LOOKUPS_PER_SYNC = 4;
     private static final long USER_REFRESH_MS = 60_000;
@@ -49,11 +46,7 @@ public final class CosmeticaTagManager {
     private static final Set<UUID> online = ConcurrentHashMap.newKeySet();
     private static final Answers answers = new Answers(0);
     private static final AtomicReference<Set<UUID>> pendingTracked = new AtomicReference<>();
-    private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor(r -> {
-        final Thread thread = new Thread(r, "ClientTag-Cosmetica");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private static final ExecutorService EXECUTOR = Tracking.worker("ClientTag-Cosmetica");
 
     // Client thread only.
     private static String lastAddress;
@@ -64,8 +57,7 @@ public final class CosmeticaTagManager {
     private static boolean active;
     /** Players looked up on this server -> when to look them up again. */
     private static final Map<UUID, Long> nextCheck = new HashMap<>();
-    private static long nextAttempt;
-    private static long backoff = MIN_BACKOFF_MS;
+    private static final Tracking.Backoff backoff = new Tracking.Backoff(MIN_BACKOFF_MS, MAX_BACKOFF_MS);
 
     private CosmeticaTagManager() {}
 
@@ -95,24 +87,11 @@ public final class CosmeticaTagManager {
         }
         tickCounter = 0;
 
-        final UUID self = platform.localPlayerId();
         // Players asked about with /clienttag who first, so they're never past the limit.
-        final Set<UUID> tracked = new LinkedHashSet<>();
-        for (UUID uuid : WhoCommand.wanted()) {
-            addTracked(tracked, uuid, self);
-        }
-        platform.forEachWorldPlayer((uuid, textures) -> addTracked(tracked, uuid, self));
-        platform.forEachTabListPlayer((uuid, textures) -> addTracked(tracked, uuid, self));
+        final Set<UUID> tracked = Tracking.players();
         // Coalesce: if the background thread is still busy, the newest snapshot wins.
         if (pendingTracked.getAndSet(tracked) == null) {
             EXECUTOR.execute(CosmeticaTagManager::sync);
-        }
-    }
-
-    private static void addTracked(Set<UUID> tracked, UUID uuid, UUID self) {
-        // Real accounts have v4 UUIDs; server-side NPCs can't be Cosmetica users.
-        if (uuid != null && uuid.version() == 4 && !uuid.equals(self) && tracked.size() < MAX_TRACKED) {
-            tracked.add(uuid);
         }
     }
 
@@ -134,7 +113,7 @@ public final class CosmeticaTagManager {
         answers.retain(tracked);
 
         final long now = System.currentTimeMillis();
-        if (now < nextAttempt) {
+        if (backoff.waiting(now)) {
             return;
         }
         final List<UUID> due = new ArrayList<>();
@@ -151,12 +130,10 @@ public final class CosmeticaTagManager {
             try {
                 status = CosmeticaApi.lookup(uuid);
             } catch (Exception e) {
-                LOGGER.warn("Couldn't reach Cosmetica ({}), retrying in {}s", e.toString(), backoff / 1000);
-                nextAttempt = now + backoff;
-                backoff = Math.min(backoff * 2, MAX_BACKOFF_MS);
+                LOGGER.warn("Couldn't reach Cosmetica ({}), retrying in {}s", e.toString(), backoff.failed(now));
                 return;
             }
-            backoff = MIN_BACKOFF_MS;
+            backoff.succeeded();
             nextCheck.put(uuid, now + (status == CosmeticaApi.Status.NOT_A_USER ? NON_USER_REFRESH_MS : USER_REFRESH_MS));
             if (status == CosmeticaApi.Status.ONLINE) {
                 online.add(uuid);

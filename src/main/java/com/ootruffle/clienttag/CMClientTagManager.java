@@ -15,7 +15,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
 import org.apache.logging.log4j.LogManager;
@@ -53,11 +52,7 @@ public final class CMClientTagManager {
     private static final Set<UUID> cmUsers = ConcurrentHashMap.newKeySet();
     private static final Answers answers = new Answers(0);
     private static final AtomicReference<Map<UUID, String>> pendingTracked = new AtomicReference<>();
-    private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor(r -> {
-        final Thread thread = new Thread(r, "ClientTag-CMClient");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private static final ExecutorService EXECUTOR = Tracking.worker("ClientTag-CMClient");
 
     // Client thread only.
     private static String lastAddress;

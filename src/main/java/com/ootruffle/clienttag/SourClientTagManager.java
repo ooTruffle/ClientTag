@@ -8,7 +8,6 @@ import com.ootruffle.clienttag.sourclient.SourClientApi;
 import com.ootruffle.clienttag.sourclient.SourClientAuth;
 import java.awt.Color;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -16,7 +15,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -50,7 +48,6 @@ public final class SourClientTagManager {
     private static final int PRISMATIC_STEPS = 36;
 
     private static final int SYNC_INTERVAL_TICKS = 20;
-    private static final int MAX_TRACKED = 512;
     private static final long REFRESH_MS = 60_000L;
     private static final long MIN_BACKOFF_MS = 10_000L;
     private static final long MAX_BACKOFF_MS = 300_000L;
@@ -59,11 +56,7 @@ public final class SourClientTagManager {
     private static final Map<UUID, Integer> players = new ConcurrentHashMap<>();
     private static final Answers answers = new Answers(0);
     private static final AtomicReference<Set<UUID>> pendingTracked = new AtomicReference<>();
-    private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor(r -> {
-        final Thread thread = new Thread(r, "ClientTag-SourClient");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private static final ExecutorService EXECUTOR = Tracking.worker("ClientTag-SourClient");
 
     // Client thread only.
     private static String lastAddress;
@@ -81,8 +74,7 @@ public final class SourClientTagManager {
     private static long nextFriends;
     private static long friendsBackoff = MIN_BACKOFF_MS;
     private static long nextRefresh;
-    private static long nextAttempt;
-    private static long backoff = MIN_BACKOFF_MS;
+    private static final Tracking.Backoff backoff = new Tracking.Backoff(MIN_BACKOFF_MS, MAX_BACKOFF_MS);
 
     private SourClientTagManager() {}
 
@@ -126,24 +118,11 @@ public final class SourClientTagManager {
         }
         tickCounter = 0;
 
-        final UUID self = platform.localPlayerId();
         // Players asked about with /clienttag who first, so they're never past the limit.
-        final Set<UUID> tracked = new LinkedHashSet<>();
-        for (UUID uuid : WhoCommand.wanted()) {
-            addTracked(tracked, uuid, self);
-        }
-        platform.forEachWorldPlayer((uuid, textures) -> addTracked(tracked, uuid, self));
-        platform.forEachTabListPlayer((uuid, textures) -> addTracked(tracked, uuid, self));
+        final Set<UUID> tracked = Tracking.players();
         // Coalesce: if the background thread is still busy, the newest snapshot wins.
         if (pendingTracked.getAndSet(tracked) == null) {
             EXECUTOR.execute(SourClientTagManager::sync);
-        }
-    }
-
-    private static void addTracked(Set<UUID> tracked, UUID uuid, UUID self) {
-        // Real accounts have v4 UUIDs; server-side NPCs can't be running SourClient.
-        if (uuid != null && uuid.version() == 4 && !uuid.equals(self) && tracked.size() < MAX_TRACKED) {
-            tracked.add(uuid);
         }
     }
 
@@ -152,8 +131,7 @@ public final class SourClientTagManager {
         players.clear();
         answers.clear();
         nextRefresh = 0L;
-        nextAttempt = 0L;
-        backoff = MIN_BACKOFF_MS;
+        backoff.reset();
         // SourClient's icon (or its sign-in) is off: sync() won't run again until it's back on, so
         // forget the token and friends list now rather than keep them around until then.
         if (!signInWanted) {
@@ -211,7 +189,7 @@ public final class SourClientTagManager {
 
         final long now = System.currentTimeMillis();
         syncFriends(now);
-        if (now < nextAttempt) {
+        if (backoff.waiting(now)) {
             return;
         }
         // Everyone once a minute; in between, only players nobody has asked about yet.
@@ -242,11 +220,9 @@ public final class SourClientTagManager {
             if (refresh) {
                 nextRefresh = now + REFRESH_MS;
             }
-            backoff = MIN_BACKOFF_MS;
+            backoff.succeeded();
         } catch (Exception e) {
-            LOGGER.warn("Couldn't reach SourClient ({}), retrying in {}s", e.toString(), backoff / 1000);
-            nextAttempt = now + backoff;
-            backoff = Math.min(backoff * 2, MAX_BACKOFF_MS);
+            LOGGER.warn("Couldn't reach SourClient ({}), retrying in {}s", e.toString(), backoff.failed(now));
         }
     }
 

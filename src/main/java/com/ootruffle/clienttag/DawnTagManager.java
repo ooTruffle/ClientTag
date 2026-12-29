@@ -11,7 +11,6 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -19,7 +18,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -39,7 +37,6 @@ public final class DawnTagManager {
     private static final Logger LOGGER = LogManager.getLogger("ClientTag");
 
     private static final int SYNC_INTERVAL_TICKS = 20;
-    private static final int MAX_TRACKED = 512;
     private static final int MAX_BATCH = 100;
     private static final long RESYNC_MS = 45_000;
     private static final long TOKEN_REFRESH_MARGIN_MS = 60_000;
@@ -54,11 +51,7 @@ public final class DawnTagManager {
     private static final AtomicReference<Set<UUID>> extraTracked = new AtomicReference<>(Collections.emptySet());
     private static final Answers answers = new Answers(3_000);
     private static final AtomicReference<Set<UUID>> pendingTracked = new AtomicReference<>();
-    private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor(r -> {
-        final Thread thread = new Thread(r, "ClientTag-Dawn");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private static final ExecutorService EXECUTOR = Tracking.worker("ClientTag-Dawn");
 
     // Client thread only.
     private static String lastAddress;
@@ -141,32 +134,18 @@ public final class DawnTagManager {
         }
         tickCounter = 0;
 
-        final UUID self = platform.localPlayerId();
         // Players asked about with /clienttag who first, so they're never past the limit.
-        final Set<UUID> tracked = new LinkedHashSet<>();
-        for (UUID uuid : WhoCommand.wanted()) {
-            addTracked(tracked, uuid, self);
-        }
-        platform.forEachWorldPlayer((uuid, textures) -> addTracked(tracked, uuid, self));
-        platform.forEachTabListPlayer((uuid, textures) -> addTracked(tracked, uuid, self));
+        final Set<UUID> tracked = Tracking.playersNotHiddenFrom(ClientIcon.DAWN, Tracking.MAX_TRACKED, false);
         // Clientmetics' own render set goes in as asked: it includes yourself, and it doesn't
         // apply our icon rules (which would drop the players it wants outfits for).
         for (UUID uuid : extraTracked.get()) {
-            if (uuid != null && uuid.version() == 4 && tracked.size() < MAX_TRACKED) {
+            if (uuid != null && uuid.version() == 4 && tracked.size() < Tracking.MAX_TRACKED) {
                 tracked.add(uuid);
             }
         }
         // Coalesce: if the background thread is still busy (e.g. connecting), the newest snapshot wins.
         if (pendingTracked.getAndSet(tracked) == null) {
             EXECUTOR.execute(DawnTagManager::sync);
-        }
-    }
-
-    private static void addTracked(Set<UUID> tracked, UUID uuid, UUID self) {
-        // Real accounts have v4 UUIDs; server-side NPCs (v2 on Hypixel) can't be Dawn users.
-        if (uuid != null && uuid.version() == 4 && !uuid.equals(self) && tracked.size() < MAX_TRACKED
-                && !ClientTagUsers.hides(uuid, ClientIcon.DAWN)) {
-            tracked.add(uuid);
         }
     }
 

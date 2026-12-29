@@ -19,7 +19,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -43,7 +42,6 @@ public final class ClientTagUsers {
 
     // At most one request every 5 s (the server allows 30 a minute).
     private static final int SYNC_INTERVAL_TICKS = 100;
-    private static final int MAX_TRACKED = 512;
     private static final long HEARTBEAT_MS = 30_000;
     private static final long TOKEN_REFRESH_MARGIN_MS = 60_000;
     private static final long MIN_BACKOFF_MS = 10_000;
@@ -59,11 +57,7 @@ public final class ClientTagUsers {
     private static final Map<UUID, Integer> tagColors = new ConcurrentHashMap<>();
     private static final Answers answers = new Answers(0);
     private static final AtomicReference<Snapshot> pendingTracked = new AtomicReference<>();
-    private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor(r -> {
-        final Thread thread = new Thread(r, "ClientTag-Server");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private static final ExecutorService EXECUTOR = Tracking.worker("ClientTag-Server");
 
     // Client thread only.
     private static String lastAddress;
@@ -75,8 +69,7 @@ public final class ClientTagUsers {
     private static boolean present;
     private static final Set<UUID> looked = new HashSet<>();
     private static long lastHeartbeat;
-    private static long nextAttempt;
-    private static long backoff = MIN_BACKOFF_MS;
+    private static final Tracking.Backoff backoff = new Tracking.Backoff(MIN_BACKOFF_MS, MAX_BACKOFF_MS);
     /** Everyone spotted since the last batch went out, with every client they were seen on. */
     private static final Map<UUID, Set<String>> pendingSeen = new LinkedHashMap<>();
     /** When the first player of the current batch was spotted. */
@@ -150,14 +143,8 @@ public final class ClientTagUsers {
         }
         tickCounter = 0;
 
-        final UUID self = platform.localPlayerId();
         // Players asked about with /clienttag who first, so they're never past the limit.
-        final Set<UUID> tracked = new LinkedHashSet<>();
-        for (UUID uuid : WhoCommand.wanted()) {
-            addTracked(tracked, uuid, self);
-        }
-        platform.forEachWorldPlayer((uuid, textures) -> addTracked(tracked, uuid, self));
-        platform.forEachTabListPlayer((uuid, textures) -> addTracked(tracked, uuid, self));
+        final Set<UUID> tracked = Tracking.players();
         final Map<UUID, List<String>> seen = new HashMap<>();
         if (ClientTagSettings.shareSeen()) {
             for (UUID uuid : tracked) {
@@ -207,12 +194,6 @@ public final class ClientTagUsers {
         return icon.reportedColor(uuid) != null;
     }
 
-    private static void addTracked(Set<UUID> tracked, UUID uuid, UUID self) {
-        if (uuid != null && uuid.version() == 4 && !uuid.equals(self) && tracked.size() < MAX_TRACKED) {
-            tracked.add(uuid);
-        }
-    }
-
     private static void changeServer(boolean nowActive) {
         active = nowActive;
         looked.clear();
@@ -239,7 +220,7 @@ public final class ClientTagUsers {
         }
         // Collected even while waiting to retry, so a short outage loses nothing.
         collectSeen(snapshot.seen, now);
-        if (!active || now < nextAttempt) {
+        if (!active || backoff.waiting(now)) {
             return;
         }
         final Set<UUID> tracked = snapshot.tracked;
@@ -300,7 +281,7 @@ public final class ClientTagUsers {
             }
             looked.addAll(lookup);
             answers.answered(lookup);
-            backoff = MIN_BACKOFF_MS;
+            backoff.succeeded();
         } catch (PresenceApi.UnauthorizedException e) {
             token = null;
             retryLater(now, e);
@@ -328,9 +309,7 @@ public final class ClientTagUsers {
     }
 
     private static void retryLater(long now, Exception e) {
-        LOGGER.warn("Couldn't reach the ClientTag server ({}), retrying in {}s", e.toString(), backoff / 1000);
-        nextAttempt = now + backoff;
-        backoff = Math.min(backoff * 2, MAX_BACKOFF_MS);
+        LOGGER.warn("Couldn't reach the ClientTag server ({}), retrying in {}s", e.toString(), backoff.failed(now));
     }
 
     private static List<String> ownClients() {

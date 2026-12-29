@@ -9,7 +9,6 @@ import com.ootruffle.clienttag.render.ClientIcon;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -17,7 +16,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
 import net.fabricmc.loader.api.FabricLoader;
 import org.apache.logging.log4j.LogManager;
@@ -38,7 +36,6 @@ final class PolyPlusPresence {
     private static final Logger LOGGER = LogManager.getLogger("ClientTag");
 
     private static final int SYNC_INTERVAL_TICKS = 20;
-    private static final int MAX_TRACKED = 512;
     private static final int MAX_BATCH = 64;
     private static final long RETRY_FAILED_MS = 30_000;
     private static final long TOKEN_TTL_MS = 2 * 60 * 60 * 1000L - 5 * 60 * 1000L;
@@ -80,11 +77,7 @@ final class PolyPlusPresence {
         this.icon = icon;
         this.warmup = warmup;
         this.name = endpoint.name();
-        this.executor = Executors.newSingleThreadExecutor(r -> {
-            final Thread thread = new Thread(r, threadName);
-            thread.setDaemon(true);
-            return thread;
-        });
+        this.executor = Tracking.worker(threadName);
     }
 
     /** Whether the backend has said if this player is on it (see {@link WhoCommand}). */
@@ -123,24 +116,11 @@ final class PolyPlusPresence {
         }
         tickCounter = 0;
 
-        final UUID self = platform.localPlayerId();
         // Players asked about with /clienttag who first, so they're never past the limit.
-        final Set<UUID> tracked = new LinkedHashSet<>();
-        for (UUID uuid : WhoCommand.wanted()) {
-            addTracked(tracked, uuid, self);
-        }
-        platform.forEachWorldPlayer((uuid, textures) -> addTracked(tracked, uuid, self));
-        platform.forEachTabListPlayer((uuid, textures) -> addTracked(tracked, uuid, self));
+        final Set<UUID> tracked = Tracking.players();
         // Coalesce: if the background thread is still busy (e.g. connecting), the newest snapshot wins.
         if (pendingTracked.getAndSet(tracked) == null) {
             executor.execute(this::sync);
-        }
-    }
-
-    private static void addTracked(Set<UUID> tracked, UUID uuid, UUID self) {
-        // Real accounts have v4 UUIDs; PolyPlus ignores everything else.
-        if (uuid != null && uuid.version() == 4 && !uuid.equals(self) && tracked.size() < MAX_TRACKED) {
-            tracked.add(uuid);
         }
     }
 
