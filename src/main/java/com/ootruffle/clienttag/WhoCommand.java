@@ -19,7 +19,7 @@ import java.util.UUID;
 /**
  * {@code /clienttag who <player>}: says in chat which clients a player in the tab list or the
  * world is known to be on, each in its icon's color and in the user's icon order, and which
- * clients weren't checked for them. Every client is asked about the player straight away,
+ * clients weren't checked for them. Clients turned off in the settings are left out. Every other client is asked about the player straight away,
  * even if they're out of view or past its usual player limit (see {@link #wanted}), and the
  * answer comes once each has replied (see {@link #onClientTick}). Client thread only.
  */
@@ -127,17 +127,12 @@ public final class WhoCommand {
         final List<ChatPart> on = new ArrayList<>();
         final List<String> notChecked = new ArrayList<>();
         for (ClientIcon icon : ClientTagSettings.iconOrder()) {
-            // Not a client; told apart below.
-            if (icon == ClientIcon.FLAGGED) {
+            // The flag isn't a client; told apart below.
+            if (icon == ClientIcon.FLAGGED || ClientTagSettings.isTurnedOff(icon)) {
                 continue;
             }
-            // Checked first: isEnabled is also false for a client the game runs.
             if (NativeClients.isRunning(icon)) {
                 notChecked.add(icon.displayName() + " (your game runs it)");
-                continue;
-            }
-            if (!ClientTagSettings.isEnabled(icon)) {
-                notChecked.add(icon.displayName() + " (off in settings)");
                 continue;
             }
             if (unanswered.contains(icon) && icon.reportedColor(player.uuid) == null) {
@@ -175,12 +170,12 @@ public final class WhoCommand {
     private static List<ChatPart> self() {
         final List<String> running = new ArrayList<>();
         for (ClientIcon icon : ClientTagSettings.iconOrder()) {
-            if (NativeClients.isRunning(icon)) {
+            if (NativeClients.isRunning(icon) && !ClientTagSettings.isTurnedOff(icon)) {
                 running.add(icon.displayName());
             }
         }
         return line(new ChatPart(running.isEmpty()
-                ? "That's you - your game isn't running any of the clients ClientTag knows."
+                ? "That's you - your game isn't running any client ClientTag shows."
                 : "That's you - your game is running " + String.join(", ", running) + ".", TEXT));
     }
 

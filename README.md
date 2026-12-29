@@ -35,10 +35,11 @@ This mod can be used standalone (it Pulls fabric-api) however its recomended to 
 | <img src="docs/icons/limyrx.png" width="32" alt="Limyrx"> | Limyrx |
 | <img src="docs/icons/luka.png" width="32" alt="Luka Client"> | Luka Client |
 | <img src="docs/icons/axolotl.png" width="32" alt="AxolotlClient"> | AxolotlClient |
+| <img src="docs/icons/sourclient.png" width="32" alt="SourClient"> | SourClient |
 | <img src="docs/icons/clienttag.png" width="32" alt="ClientTag"> | ClientTag |
 | <img src="docs/icons/flagged.png" width="32" alt="Flagged"> | Flagged player (not a client, see [Flagging Players](#flagging-players)) |
 
-Lunar, Dawn and LabyMod icons take the color the client reports for each player (Dawn by rank, for example), so they can look different in game. Every icon can be recolored, hidden or reordered in `/clienttag`.
+Lunar, Dawn and LabyMod icons take the color the client reports for each player (Dawn by rank, for example), so they can look different in game. Every icon can be recolored, hidden or reordered in `/clienttag`. The smaller clients share the **Other Clients** tab; turn off **Show Other Clients** on the General tab to disable all of them at once, which also removes that tab and takes them out of the icon order.
 
 The Badlion icon marks players with a Badlion nametag icon equipped - the icon Badlion itself draws next to their name. It can't mean "on Badlion right now": Badlion keeps an account's cosmetics rather than its session, and its gateway has no presence lookup to ask (see [docs/badlion.md](docs/badlion.md)).
 
@@ -51,6 +52,32 @@ Limyrx publishes the list of everyone online on it - the list its client badges 
 Luka Client's service answers which players are online on luka - the players luka marks with its purple logo - so the Luka icon means "on luka right now". It needs no sign-in. The icon is our own ringed "L" in luka purple, not luka's logo file.
 
 AxolotlClient's service answers, for each player, whether their AxolotlClient is connected right now - what AxolotlClient draws its badge from - so the AxolotlClient icon means "on AxolotlClient right now". It needs no sign-in. It answers one player at a time, so on a full server the icons fill in over the first minute (newly seen players are always asked about first). The icon is our own axolotl head in axolotl pink, not AxolotlClient's badge.
+
+SourClient's service answers which players are SourClient users - the players SourClient draws its badge by the name of - and in which color, so the SourClient icon takes each player's badge color: green by default, the color they picked if they have SourClient gold, or their staff, developer or beta tester color. Like the Badlion and Solar icons, it means "has SourClient", not "on SourClient right now". It needs no sign-in. The icon is our own lemon slice, not SourClient's logo.
+
+SourClient has no public lookup for who is on it right now; only a signed-in account's friends list says which of its friends are in-game. **Sign In to SourClient** (under **Other Clients > SourClient**, off by default) signs in with your Minecraft account the way SourClient does - a Mojang session join, so your access token only goes to Mojang - and reads your SourClient friends list once a minute. Friends who are in-game on SourClient then keep the icon and friends who aren't lose it; other players still show "has SourClient". ClientTag only reads the list: it never reports you as online on SourClient.
+
+# Resource Packs
+
+Resource packs can replace any icon, on every version. Put a PNG at `assets/clienttag/textures/font/<icon>.png`, where `<icon>` is `lunar`, `badlion`, `dawn`, `essential`, `norisk`, `labymod`, `alpine`, `cmclient`, `velo`, `solar`, `solartweaks`, `gala`, `luka`, `axolotl`, `sourclient`, `clienttag` or `flagged`. Three icons have their own paths instead: `assets/clienttag/textures/polyplus_badge.png`, `cosmetica_halo.png` and `limyrx_badge.png`.
+
+Icons are drawn 8px tall, so small square images (8x8, 16x16 or 32x32) work best.
+
+Icons are tinted with the client's color, so draw them in white and grays. To keep an image's own colors, add a file next to it with the same name plus `.mcmeta` (`essential.png.mcmeta`):
+
+```json
+{
+  "clienttag": {
+    "tint": false
+  }
+}
+```
+
+An untinted icon no longer shows what its client says through color, such as a Dawn player's rank. A custom color set in `/clienttag` still applies on top of it.
+
+On 1.8.9 with Argentum, nametag icons always come from `textures/font`, so packs should also include `font/polyplus.png`, `font/cosmetica.png` and `font/limyrx.png` if they replace those three.
+
+[docs/example-resource-pack](docs/example-resource-pack) is a working example: copy the folder into `resourcepacks` and turn it on. It replaces every icon: Lunar, Badlion and Dawn are gray and get tinted, the rest are full-color.
 
 # Signing In
 

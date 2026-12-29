@@ -20,6 +20,7 @@ import com.ootruffle.clienttag.NoRiskTagManager;
 import com.ootruffle.clienttag.OneConfigCompat;
 import com.ootruffle.clienttag.OneConfigTagManager;
 import com.ootruffle.clienttag.SolarTagManager;
+import com.ootruffle.clienttag.SourClientTagManager;
 import com.ootruffle.clienttag.VeloTagManager;
 import com.ootruffle.clienttag.config.ClientTagSettings;
 import java.util.ArrayList;
@@ -39,9 +40,9 @@ import java.util.function.Predicate;
  * {@link com.ootruffle.clienttag.config.ClientTagConfig} (named after {@link Spec#config}), and its
  * glyph in assets/clienttag/font/icons.json (plus {@link IconArt#main} if it's drawn in code).
  * <p>
- * Lunar, Dawn, Essential, NoRisk, LabyMod, Badlion, Alpine, CMClient, Velo, Solar, Solar Tweaks, Gala, Luka and AxolotlClient icons are generated in code rather than shipped as
+ * Lunar, Dawn, Essential, NoRisk, LabyMod, Badlion, Alpine, CMClient, Velo, Solar, Solar Tweaks, Gala, Luka, AxolotlClient and SourClient icons are generated in code rather than shipped as
  * assets, so none of those clients' artwork is used: Lunar gets a crescent moon, Dawn a rising sun,
- * Essential a sparkle, NoRisk a lightning bolt, LabyMod a wolf head, Badlion a paw print, Alpine a mountain, CMClient a cube, Velo a chevron, Solar a full sun, Solar Tweaks a sun under its roof, Gala a "G", Luka a ringed "L", AxolotlClient an axolotl head,
+ * Essential a sparkle, NoRisk a lightning bolt, LabyMod a wolf head, Badlion a paw print, Alpine a mountain, CMClient a cube, Velo a chevron, Solar a full sun, Solar Tweaks a sun under its roof, Gala a "G", Luka a ringed "L", AxolotlClient an axolotl head, SourClient a lemon slice,
  * and ClientTag itself a name tag.
  * The last entry, {@link #FLAGGED}, isn't a client at all but the warning triangle for players
  * the user flagged locally, so it can be ordered, hidden and recolored like the rest.
@@ -49,14 +50,14 @@ import java.util.function.Predicate;
  * lead dev's request) and Limyrx its cat badge - the sprite its client draws by players' names -
  * but the first two only when PolyPlus isn't installed to draw them.
  * <p>
- * 1.8.9 paints each icon into a dynamic texture at runtime; modern versions draw them as
+ * 1.8.9 loads each icon's {@link #texture} into a dynamic texture (or paints it if that's missing); modern versions draw them as
  * glyphs of the {@code clienttag:icons} bitmap font, whose textures {@link IconArt} paints at build time.
  */
 public enum ClientIcon {
 
     POLYPLUS(new Spec("polyplus", "OneClient", '\uE000')
             .color(OneConfigCompat::getBadgeColor)
-            .art(IconArt.image("/assets/clienttag/textures/polyplus_badge.png"))
+            .art(IconArt.image("/assets/clienttag/textures/polyplus_badge.png")).texture("polyplus_badge")
             .tick(OneConfigTagManager::onClientTick)
             .answered(OneConfigTagManager::hasAnswered)
             .config("polyPlus", "PolyPlus mod not installed")
@@ -117,7 +118,7 @@ public enum ClientIcon {
             .runningWhen(() -> NativeClients.anyMod("labymod") || NativeClients.anyClass("net/labymod/api/Laby.class"))),
     COSMETICA(new Spec("cosmetica", "Cosmetica", '\uE007')
             .color(CosmeticaTagManager::getCosmeticaColor)
-            .art(IconArt.image("/assets/clienttag/textures/cosmetica_halo.png"))
+            .art(IconArt.image("/assets/clienttag/textures/cosmetica_halo.png")).texture("cosmetica_halo")
             .tick(CosmeticaTagManager::onClientTick)
             .answered(CosmeticaTagManager::hasAnswered)
             .config("cosmetica", "Cosmetica not installed")
@@ -175,7 +176,7 @@ public enum ClientIcon {
     LIMYRX(new Spec("limyrx", "Limyrx", '\uE00F')
             .color(LimyrxTagManager::getLimyrxColor)
             .preview(0x0091FF)
-            .art(IconArt.image("/assets/clienttag/textures/limyrx_badge.png"))
+            .art(IconArt.image("/assets/clienttag/textures/limyrx_badge.png")).texture("limyrx_badge")
             .tick(LimyrxTagManager::onClientTick)
             .answered(LimyrxTagManager::hasAnswered)
             .config("limyrx", "Not running on Limyrx")
@@ -198,6 +199,14 @@ public enum ClientIcon {
             .answered(AxolotlTagManager::hasAnswered)
             .config("axolotl", "Not running on AxolotlClient")
             .runningWhen(() -> NativeClients.anyMod("axolotlclient"))),
+    // SourClient is a Forge 1.8.9 client, so ClientTag never runs on it (like Badlion above).
+    SOURCLIENT(new Spec("sourclient", "SourClient", '\uE013')
+            .color(SourClientTagManager::getSourClientColor)
+            .preview(0x31D11F)
+            .art(IconArt::lemonSlice)
+            .tick(SourClientTagManager::onClientTick)
+            .answered(SourClientTagManager::hasAnswered)
+            .config("sourClient", null)),
     // ClientTag is never "running natively" from its own point of view, and ClientTagUsers is
     // ticked by ClientTag itself, since it also tells the other managers who to hide.
     CLIENTTAG(new Spec("clienttag", "ClientTag", '\uE006')
@@ -241,6 +250,7 @@ public enum ClientIcon {
         private Function<UUID, Integer> colorLookup;
         private int previewColor = 0xFFFFFF;
         private Consumer<int[]> painter;
+        private String texture;
         private Runnable ticker;
         private Predicate<UUID> answered = uuid -> true;
         private BooleanSupplier running;
@@ -251,6 +261,7 @@ public enum ClientIcon {
             this.id = id;
             this.displayName = displayName;
             this.glyph = glyph;
+            this.texture = "font/" + id;
         }
 
         /** The player's indicator color (RGB), or null if they're not on the client. */
@@ -274,6 +285,12 @@ public enum ClientIcon {
         /** Paints the white (or full-color) icon; see {@link ClientIcon#paint}. */
         Spec art(Consumer<int[]> painter) {
             this.painter = painter;
+            return this;
+        }
+
+        /** The name of the icon's texture, if it's not {@code font/<id>}; see {@link ClientIcon#texture}. */
+        Spec texture(String texture) {
+            this.texture = texture;
             return this;
         }
 
@@ -317,6 +334,7 @@ public enum ClientIcon {
     private final Function<UUID, Integer> colorLookup;
     private final int previewColor;
     private final Consumer<int[]> painter;
+    private final String texture;
     private final Runnable ticker;
     private final Predicate<UUID> answered;
     private final BooleanSupplier running;
@@ -330,6 +348,7 @@ public enum ClientIcon {
         this.colorLookup = spec.colorLookup;
         this.previewColor = spec.previewColor;
         this.painter = spec.painter;
+        this.texture = "textures/" + spec.texture + ".png";
         this.ticker = spec.ticker;
         this.answered = spec.answered;
         this.running = spec.running;
@@ -348,7 +367,7 @@ public enum ClientIcon {
             // A debug player gets every client, even ones that are off; the flag stays real.
             if (debug && icon != FLAGGED) {
                 final Integer color = icon.reportedColor(uuid);
-                icons.add(new Tinted(icon, ClientTagSettings.color(icon, color != null ? color : icon.previewColor)));
+                icons.add(new Tinted(icon, icon.drawnColor(color != null ? color : icon.previewColor)));
                 continue;
             }
             if (!ClientTagSettings.isEnabled(icon)) {
@@ -356,10 +375,15 @@ public enum ClientIcon {
             }
             final Integer color = icon.reportedColor(uuid);
             if (color != null) {
-                icons.add(new Tinted(icon, ClientTagSettings.color(icon, color)));
+                icons.add(new Tinted(icon, icon.drawnColor(color)));
             }
         }
         return icons;
+    }
+
+    /** The RGB color to draw the icon in: the user's custom color, white if a resource pack turned tinting off, or the reported one. */
+    private int drawnColor(int reportedColor) {
+        return ClientTagSettings.color(this, PackIcons.isUntinted(this) ? 0xFFFFFF : reportedColor);
     }
 
     /**
@@ -411,6 +435,14 @@ public enum ClientIcon {
      */
     public char glyph() {
         return glyph;
+    }
+
+    /**
+     * Where resource packs can replace the icon, in the {@code clienttag} namespace: the texture
+     * icons.json uses for its glyph. The same path works on every version.
+     */
+    public String texture() {
+        return texture;
     }
 
     /** Paints the white (or, for PolyPlus and Cosmetica, full-color) icon into TEXTURE_SIZE x TEXTURE_SIZE ARGB pixels. */

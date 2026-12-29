@@ -2,6 +2,7 @@ package com.ootruffle.clienttag;
 
 import com.ootruffle.clienttag.config.ClientTagSettings;
 import com.ootruffle.clienttag.render.ClientIcon;
+import com.ootruffle.clienttag.render.PackIcons;
 import com.ootruffle.clienttag.update.Updater;
 import java.io.IOException;
 import java.nio.file.DirectoryStream;
@@ -11,7 +12,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import org.apache.logging.log4j.LogManager;
 
 /**
- * Shows Lunar Client, Badlion Client, Dawn Client, Essential, NoRiskClient, LabyMod, Alpine Client, CMClient, Velo Client, Solar Client, Solar Tweaks, Gala Client, Limyrx, Luka Client, AxolotlClient and
+ * Shows Lunar Client, Badlion Client, Dawn Client, Essential, NoRiskClient, LabyMod, Alpine Client, CMClient, Velo Client, Solar Client, Solar Tweaks, Gala Client, Limyrx, Luka Client, AxolotlClient, SourClient and
  * Cosmetica indicators next to the nametags of players who are on those clients.
  * <p>
  * Everything is driven from mixins (client tick + nametag render); the Lunar, Dawn,
@@ -36,6 +37,7 @@ public final class ClientTag {
     /** Called at the end of every client tick. */
     public static void onClientTick() {
         NativeClients.settle();
+        PackIcons.onClientTick();
         // Flags are local, so they work before (or without) the warning being accepted.
         LocalFlags.onClientTick();
         // Waits for the warning itself (except in its dev test), so it can show on the title screen.

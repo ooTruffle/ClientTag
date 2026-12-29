@@ -1,5 +1,6 @@
 package com.ootruffle.clienttag.platform;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -115,6 +116,16 @@ public interface Platform {
 
     /** Whether the title screen is open (where the updater's fallback prompt waits to be shown). */
     boolean isOnTitleScreen();
+
+    /** Runs {@code listener} on the client thread each time resource packs are reloaded, from the next reload on. */
+    void onResourceReload(Runnable listener);
+
+    /**
+     * The contents of the {@code .mcmeta} file of the texture at {@code path} (in the {@code clienttag}
+     * namespace), or null if it has none. One from another resource pack than the texture itself
+     * doesn't count: it describes a texture that isn't used.
+     */
+    String textureMeta(String path) throws IOException;
 
     /** Closes the game, as its Quit button would. */
     void quit();

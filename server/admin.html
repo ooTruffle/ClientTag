@@ -41,6 +41,17 @@
   td.clients { min-width: 140px; }
   td.clients > div { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
   td.clients .client { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 8px 12px; color: var(--muted); white-space: nowrap; }
+  .tabs button:hover { color: var(--text); }
+  .tabs button[aria-selected=true] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+  .tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 0 20px; align-items: start; }
+  header label { margin-left: auto; }
+  .panel .scroll { max-height: 70vh; }
+  td.users { min-width: 200px; max-width: 420px; }
+  td.users .user + .user::before { content: ", "; color: var(--muted); }
+  td.users button { margin-left: 6px; padding: 0 6px; font-size: 12.5px; }
   .chip { display: inline-block; padding: 1px 8px; border-radius: 99px; background: var(--bg); border: 1px solid var(--line); margin: 0 6px 6px 0; }
   .ours { color: var(--accent); }
   .s2 { color: var(--ok); } .s4 { color: var(--warn); } .s5 { color: var(--bad); }
@@ -56,12 +67,12 @@
   /* One fixed color per client, so a client keeps its color whatever is shown. */
   :root {
     --c-lunar: #2a78d6; --c-badlion: #2d7ff9; --c-essential: #eb6834; --c-labymod: #1baf7a; --c-norisk: #eda100;
-    --c-polyplus: #e87ba4; --c-dawn: #008300; --c-alpine: #6250d6; --c-cosmetica: #e34948; --c-cmclient: #9b4dca; --c-velo: #0f9fb8; --c-solar: #d9a300; --c-solartweaks: #e74c3c; --c-gala: #7c3aed; --c-limyrx: #0077d4; --c-luka: #8447e6; --c-axolotl: #d63a6e; --c-none: #8a8a94;
+    --c-polyplus: #e87ba4; --c-dawn: #008300; --c-alpine: #6250d6; --c-cosmetica: #e34948; --c-cmclient: #9b4dca; --c-velo: #0f9fb8; --c-solar: #d9a300; --c-solartweaks: #e74c3c; --c-gala: #7c3aed; --c-limyrx: #0077d4; --c-luka: #8447e6; --c-axolotl: #d63a6e; --c-sourclient: #2fae1f; --c-none: #8a8a94;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --c-lunar: #3987e5; --c-badlion: #5aa2ff; --c-essential: #d95926; --c-labymod: #199e70; --c-norisk: #c98500;
-      --c-polyplus: #d55181; --c-dawn: #008300; --c-alpine: #9085e9; --c-cosmetica: #e66767; --c-cmclient: #b57ee0; --c-velo: #2bb8d1; --c-solar: #f2c230; --c-solartweaks: #ff7a6e; --c-gala: #a77bff; --c-limyrx: #3fa9ff; --c-luka: #a97bff; --c-axolotl: #f0729c; --c-none: #7a7a86;
+      --c-polyplus: #d55181; --c-dawn: #008300; --c-alpine: #9085e9; --c-cosmetica: #e66767; --c-cmclient: #b57ee0; --c-velo: #2bb8d1; --c-solar: #f2c230; --c-solartweaks: #ff7a6e; --c-gala: #a77bff; --c-limyrx: #3fa9ff; --c-luka: #a97bff; --c-axolotl: #f0729c; --c-sourclient: #4fd63c; --c-none: #7a7a86;
     }
   }
   .chart { position: relative; }
@@ -92,7 +103,18 @@
     <h1>ClientTag Server</h1>
     <span class="muted" id="updated">Loading…</span>
     <span id="error"></span>
+    <label><input type="checkbox" id="auto" checked> Auto-refresh</label>
   </header>
+
+  <div class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" id="tab-overview" aria-controls="overview">Overview</button>
+    <button role="tab" id="tab-clients" aria-controls="clientStats">Clients</button>
+    <button role="tab" id="tab-players" aria-controls="playersPanel">Players</button>
+    <button role="tab" id="tab-agents" aria-controls="agentsPanel">User agents</button>
+    <button role="tab" id="tab-requests" aria-controls="requestsPanel">Requests</button>
+  </div>
+
+  <div class="panel" role="tabpanel" id="overview" aria-labelledby="tab-overview">
 
   <div class="tiles">
     <div class="tile"><div class="muted">Live users</div><div class="value" id="live">–</div></div>
@@ -128,6 +150,30 @@
     <div class="legend" id="historyLegend"></div>
   </section>
 
+  <div class="pair">
+    <section>
+      <div class="bar"><h2>Top clients used</h2><button data-open="clients">View all</button></div>
+      <div class="bars" id="topUsed"><span class="muted">No data yet</span></div>
+    </section>
+    <section>
+      <div class="bar"><h2>Top clients spotted</h2><button data-open="clients">View all</button></div>
+      <div class="bars" id="topSeen"><span class="muted">No data yet</span></div>
+    </section>
+  </div>
+
+  <section>
+    <div class="bar"><h2>Top user agents since startup</h2><button data-open="agents">View all</button></div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>User agent</th><th title="Signed-in players whose requests carried this user agent, latest first">Users</th><th>Requests</th><th>First seen</th><th>Last seen</th></tr></thead>
+        <tbody id="topAgents"></tbody>
+      </table>
+    </div>
+  </section>
+  </div>
+
+  <div class="panel" role="tabpanel" id="clientStats" aria-labelledby="tab-clients" hidden>
+
   <section>
     <div class="bar">
       <h2>Players who have used each client</h2>
@@ -143,6 +189,9 @@
     </div>
     <div class="bars" id="everSeen"><span class="muted">No data yet</span></div>
   </section>
+  </div>
+
+  <div class="panel" role="tabpanel" id="playersPanel" aria-labelledby="tab-players" hidden>
 
   <section>
     <div class="bar">
@@ -157,26 +206,31 @@
       </table>
     </div>
   </section>
+  </div>
+
+  <div class="panel" role="tabpanel" id="agentsPanel" aria-labelledby="tab-agents" hidden>
 
   <section>
     <div class="bar">
       <h2>User agents since startup</h2>
-      <input type="search" id="agentFilter" placeholder="Filter user agents">
+      <input type="search" id="agentFilter" placeholder="Filter by user agent or player">
     </div>
     <div class="scroll">
       <table>
-        <thead><tr><th>User agent</th><th>Requests</th><th>First seen</th><th>Last seen</th></tr></thead>
+        <thead><tr><th>User agent</th><th title="Signed-in players whose requests carried this user agent, latest first">Users</th><th>Requests</th><th>First seen</th><th>Last seen</th></tr></thead>
         <tbody id="agents"></tbody>
       </table>
     </div>
   </section>
+  </div>
+
+  <div class="panel" role="tabpanel" id="requestsPanel" aria-labelledby="tab-requests" hidden>
 
   <section>
     <div class="bar">
       <h2>Recent requests</h2>
       <input type="search" id="requestFilter" placeholder="Filter by user agent, path or status">
       <label><input type="checkbox" id="hideOurs"> Hide ClientTag</label>
-      <label><input type="checkbox" id="auto" checked> Auto-refresh</label>
     </div>
     <div class="scroll">
       <table>
@@ -185,6 +239,7 @@
       </table>
     </div>
   </section>
+  </div>
 </main>
 <script>
   // Everything from the server (User-Agents especially) is untrusted: text only, never HTML.
@@ -205,6 +260,51 @@
   function uptime(ms) {
     const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60;
     return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`;
+  }
+
+  // Who sent a user agent, latest first. Long lists are cut short until opened.
+  const USERS_SHOWN = 8;
+  const openAgents = new Set();
+  const OVERVIEW_ROWS = 6;
+
+  function renderAgentUsers(td, agent) {
+    const users = agent.users ?? [];
+    if (!users.length) {
+      const none = document.createElement("span");
+      none.className = "muted";
+      none.textContent = "–";
+      none.title = "No signed-in player has sent this";
+      td.append(none);
+      return;
+    }
+    const open = openAgents.has(agent.ua);
+    for (const u of open ? users : users.slice(0, USERS_SHOWN)) {
+      const name = document.createElement("span");
+      name.className = "user";
+      name.textContent = u.name;
+      name.title = `${u.uuid}\n${u.count} request${u.count === 1 ? "" : "s"}, last ${dateTime(u.last)}`;
+      td.append(name);
+    }
+    if (users.length > USERS_SHOWN) {
+      const more = document.createElement("button");
+      more.textContent = open ? "Show fewer" : `+${users.length - USERS_SHOWN} more`;
+      more.setAttribute("aria-expanded", String(open));
+      more.addEventListener("click", () => {
+        if (!openAgents.delete(agent.ua)) openAgents.add(agent.ua);
+        render();
+      });
+      td.append(more);
+    }
+  }
+
+  function agentRow(a) {
+    const row = document.createElement("tr");
+    cell(row, a.ua, ours(a.ua) ? "ua ours" : "ua");
+    renderAgentUsers(cell(row, "", "users"), a);
+    cell(row, a.count, "num");
+    cell(row, dateTime(a.first), "time");
+    cell(row, dateTime(a.last), "time");
+    return row;
   }
 
   // Player rows are kept and updated in place, so a refresh doesn't close an open color picker.
@@ -334,19 +434,19 @@
 
     renderBars($("everUsed"), data.everUsed);
     renderBars($("everSeen"), data.everSeen);
+    // The overview's short versions; the full ones are in their own tabs.
+    renderBars($("topUsed"), data.everUsed, OVERVIEW_ROWS);
+    renderBars($("topSeen"), data.everSeen, OVERVIEW_ROWS);
+    $("topAgents").replaceChildren(...data.agents.slice(0, OVERVIEW_ROWS).map(agentRow));
     renderPlayers();
 
     const agentFilter = $("agentFilter").value.toLowerCase();
     const agents = $("agents");
     agents.replaceChildren();
     for (const a of data.agents) {
-      if (agentFilter && !a.ua.toLowerCase().includes(agentFilter)) continue;
-      const row = document.createElement("tr");
-      cell(row, a.ua, ours(a.ua) ? "ua ours" : "ua");
-      cell(row, a.count, "num");
-      cell(row, dateTime(a.first), "time");
-      cell(row, dateTime(a.last), "time");
-      agents.appendChild(row);
+      const names = (a.users ?? []).map((u) => `${u.name} ${u.uuid}`).join(" ");
+      if (agentFilter && !`${a.ua} ${names}`.toLowerCase().includes(agentFilter)) continue;
+      agents.appendChild(agentRow(a));
     }
 
     const filter = $("requestFilter").value.toLowerCase();
@@ -380,10 +480,10 @@
   }
 
   // ---- Graphs ----
-  const CLIENT_ORDER = ["lunar", "badlion", "essential", "labymod", "norisk", "polyplus", "dawn", "alpine", "cosmetica", "cmclient", "velo", "solar", "solartweaks", "gala", "limyrx", "luka", "axolotl", "none"];
+  const CLIENT_ORDER = ["lunar", "badlion", "essential", "labymod", "norisk", "polyplus", "dawn", "alpine", "cosmetica", "cmclient", "velo", "solar", "solartweaks", "gala", "limyrx", "luka", "axolotl", "sourclient", "none"];
   const CLIENT_NAMES = { lunar: "Lunar", badlion: "Badlion", essential: "Essential", labymod: "LabyMod", norisk: "NoRisk", polyplus: "PolyPlus",
                          dawn: "Dawn", alpine: "Alpine", cosmetica: "Cosmetica",
-                         cmclient: "CMClient", velo: "Velo", solar: "Solar", solartweaks: "Solar Tweaks", gala: "Gala", limyrx: "Limyrx", luka: "Luka", axolotl: "Axolotl", none: "none" };
+                         cmclient: "CMClient", velo: "Velo", solar: "Solar", solartweaks: "Solar Tweaks", gala: "Gala", limyrx: "Limyrx", luka: "Luka", axolotl: "Axolotl", sourclient: "SourClient", none: "none" };
   const clientName = (id) => CLIENT_NAMES[id] ?? id;
   const clientColor = (id) => CLIENT_ORDER.includes(id) ? `var(--c-${id})` : "var(--muted)";
   const byOrder = (a, b) => (CLIENT_ORDER.indexOf(a) + 1 || 99) - (CLIENT_ORDER.indexOf(b) + 1 || 99);
@@ -416,8 +516,8 @@
     return b;
   }
 
-  function renderBars(box, counts) {
-    const entries = Object.entries(counts ?? {}).sort((a, b) => b[1] - a[1] || byOrder(a[0], b[0]));
+  function renderBars(box, counts, limit = Infinity) {
+    const entries = Object.entries(counts ?? {}).sort((a, b) => b[1] - a[1] || byOrder(a[0], b[0])).slice(0, limit);
     if (!entries.length) {
       const none = document.createElement("span");
       none.className = "muted";
@@ -597,6 +697,45 @@
       renderHistory();
     });
   }
+  // ---- Tabs ---- The open one is kept in the address (#players), so a reload or bookmark returns to it.
+  const tabs = [...document.querySelectorAll("[role=tab]")];
+  const tabName = (tab) => tab.id.slice("tab-".length);
+
+  function showTab(tab) {
+    for (const other of tabs) {
+      other.setAttribute("aria-selected", String(other === tab));
+      other.tabIndex = other === tab ? 0 : -1;
+      $(other.getAttribute("aria-controls")).hidden = other !== tab;
+    }
+    // The graph is sized to its box, which has no width while hidden.
+    if (tabName(tab) === "overview") renderHistory();
+  }
+
+  function openTab(tab) {
+    history.replaceState(null, "", `#${tabName(tab)}`);
+    showTab(tab);
+  }
+
+  const tabFromHash = () => showTab(tabs.find((tab) => `#${tabName(tab)}` === location.hash) ?? tabs[0]);
+  for (const [i, tab] of tabs.entries()) {
+    tab.addEventListener("click", () => openTab(tab));
+    tab.addEventListener("keydown", (e) => {
+      const to = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      const next = tabs[(to + tabs.length) % tabs.length];
+      next.focus();
+      openTab(next);
+    });
+  }
+  for (const b of document.querySelectorAll("[data-open]")) {
+    b.addEventListener("click", () => {
+      openTab($(`tab-${b.dataset.open}`));
+      window.scrollTo(0, 0);
+    });
+  }
+  window.addEventListener("hashchange", tabFromHash);
+  tabFromHash();
   window.addEventListener("resize", renderHistory);
   setInterval(() => { if ($("auto").checked) refreshHistory(); }, 60_000);
   refreshHistory();

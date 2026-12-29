@@ -3,6 +3,9 @@ package com.ootruffle.clienttag.modern;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
 import com.ootruffle.clienttag.platform.Platform;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -16,6 +19,14 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+//? if >= 1.21.11 {
+import net.minecraft.resources.Identifier;
+//?} else
+/*import net.minecraft.resources.ResourceLocation;*/
+import net.minecraft.server.packs.resources.ReloadableResourceManager;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 
 /** {@link Platform} for the Fabric versions, in Mojang names. */
 final class ModernPlatform implements Platform {
@@ -211,6 +222,32 @@ final class ModernPlatform implements Platform {
     @Override
     public boolean isOnTitleScreen() {
         return screen(Minecraft.getInstance()) instanceof net.minecraft.client.gui.screens.TitleScreen;
+    }
+
+    @Override
+    public void onResourceReload(Runnable listener) {
+        final ResourceManager resources = Minecraft.getInstance().getResourceManager();
+        if (resources instanceof ReloadableResourceManager) {
+            ((ReloadableResourceManager) resources).registerReloadListener((ResourceManagerReloadListener) manager -> listener.run());
+        }
+    }
+
+    @Override
+    public String textureMeta(String path) throws IOException {
+        final ResourceManager resources = Minecraft.getInstance().getResourceManager();
+        //? if >= 1.21.11 {
+        final Resource texture = resources.getResource(Identifier.fromNamespaceAndPath("clienttag", path)).orElse(null);
+        final Resource meta = resources.getResource(Identifier.fromNamespaceAndPath("clienttag", path + ".mcmeta")).orElse(null);
+        //?} else {
+        /*final Resource texture = resources.getResource(ResourceLocation.fromNamespaceAndPath("clienttag", path)).orElse(null);
+        final Resource meta = resources.getResource(ResourceLocation.fromNamespaceAndPath("clienttag", path + ".mcmeta")).orElse(null);
+        *///?}
+        if (texture == null || meta == null || !texture.sourcePackId().equals(meta.sourcePackId())) {
+            return null;
+        }
+        try (InputStream in = meta.open()) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
     }
 
     @Override

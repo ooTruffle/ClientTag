@@ -57,6 +57,7 @@ public final class IconArt {
         icons.put("gala", IconArt::letterG);
         icons.put("luka", IconArt::ringedL);
         icons.put("axolotl", IconArt::axolotl);
+        icons.put("sourclient", IconArt::lemonSlice);
         icons.put("clienttag", IconArt::nametag);
         icons.put("flagged", IconArt::warning);
         if (legacy) {
@@ -206,6 +207,34 @@ public final class IconArt {
             final boolean stem = x >= 0.36 && x <= 0.50 && y >= 0.26 && y <= 0.72;
             final boolean foot = x >= 0.36 && x <= 0.66 && y >= 0.59 && y <= 0.72;
             return ring || stem || foot;
+        });
+    }
+
+    /**
+     * A lemon slice, for SourClient: a round rind around the flesh, which is split into six
+     * segments by spokes through a small hollow core.
+     */
+    static void lemonSlice(int[] pixels) {
+        final double c = 0.5, rind = 0.48, flesh = 0.38, core = 0.07, spoke = 0.045;
+        paint(pixels, (x, y) -> {
+            final double d2 = sq(x - c) + sq(y - c);
+            if (d2 > sq(rind)) {
+                return false;
+            }
+            if (d2 >= sq(flesh + 0.03)) {
+                return true;
+            }
+            if (d2 > sq(flesh) || d2 < sq(core)) {
+                return false;
+            }
+            // Three spokes through the centre, 60 degrees apart, cut the flesh into six segments.
+            for (int i = 0; i < 3; i++) {
+                final double a = Math.PI / 2 + i * Math.PI / 3;
+                if (Math.abs((x - c) * Math.sin(a) - (y - c) * Math.cos(a)) < spoke) {
+                    return false;
+                }
+            }
+            return true;
         });
     }
 

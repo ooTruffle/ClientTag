@@ -4,6 +4,10 @@ import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
 import com.ootruffle.clienttag.legacy.gui.QuestionScreen;
 import com.ootruffle.clienttag.platform.Platform;
+import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -11,11 +15,15 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.network.NetworkPlayerInfo;
+import net.minecraft.client.resources.IReloadableResourceManager;
+import net.minecraft.client.resources.IResource;
+import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.server.integrated.IntegratedServer;
 import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.ChatStyle;
 import net.minecraft.util.EnumChatFormatting;
+import net.minecraft.util.ResourceLocation;
 
 /** {@link Platform} for 1.8.9, in MCP names. */
 final class LegacyPlatform implements Platform {
@@ -192,6 +200,34 @@ final class LegacyPlatform implements Platform {
     @Override
     public boolean isOnTitleScreen() {
         return Minecraft.getMinecraft().currentScreen instanceof net.minecraft.client.gui.GuiMainMenu;
+    }
+
+    @Override
+    public void onResourceReload(Runnable listener) {
+        final IResourceManager resources = Minecraft.getMinecraft().getResourceManager();
+        if (resources instanceof IReloadableResourceManager) {
+            // Also calls it right away.
+            ((IReloadableResourceManager) resources).registerReloadListener(manager -> listener.run());
+        }
+    }
+
+    @Override
+    public String textureMeta(String path) throws IOException {
+        final IResourceManager resources = Minecraft.getMinecraft().getResourceManager();
+        final IResource texture;
+        final IResource meta;
+        try {
+            texture = resources.getResource(new ResourceLocation("clienttag", path));
+            texture.getInputStream().close();
+            meta = resources.getResource(new ResourceLocation("clienttag", path + ".mcmeta"));
+        } catch (FileNotFoundException e) {
+            return null;
+        }
+        try (InputStream in = meta.getInputStream()) {
+            return texture.getResourcePackName().equals(meta.getResourcePackName())
+                    ? new String(in.readAllBytes(), StandardCharsets.UTF_8)
+                    : null;
+        }
     }
 
     @Override

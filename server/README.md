@@ -40,10 +40,12 @@ deploy anyway. `-RemoteHost` and `-RemoteDir` change where it deploys to.
 ## Admin page
 
 `https://clienttags.fluffykiwi.net/admin` shows the live users per client, every User-Agent
-seen since startup with its request count, and the last 2000 requests (time, path, status,
-duration, User-Agent). ClientTag reports itself as `ClientTag/<version> (Minecraft <version>;
-Fabric|Ornithe)`, so anything else stands out. Only User-Agents are logged - no IPs, names or
-UUIDs - and it's all in memory, gone on restart.
+seen since startup with its request count and the signed-in players who sent it, and the last
+2000 requests (time, path, status, duration, User-Agent), each in its own tab. ClientTag reports
+itself as `ClientTag/<version> (Minecraft <version>; Fabric|Ornithe)`, so anything else stands
+out. A User-Agent only lists players for requests that were signed in; hover a name for its UUID,
+request count and last request. The request log itself has no names or UUIDs, no IPs are logged,
+and all of this is in memory, gone on restart.
 
 It also lists every player who has logged in (from `PLAYERS_FILE`), whether they're online and
 showing their ClientTag icon, with a color picker for that icon. Their Client column shows the

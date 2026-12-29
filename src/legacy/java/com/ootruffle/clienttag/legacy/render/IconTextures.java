@@ -1,9 +1,16 @@
 package com.ootruffle.clienttag.legacy.render;
 
+import com.ootruffle.clienttag.platform.Platform;
 import com.ootruffle.clienttag.render.ClientIcon;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.FloatBuffer;
 import java.util.EnumMap;
 import java.util.Map;
+import javax.imageio.ImageIO;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.renderer.GlStateManager;
@@ -12,16 +19,23 @@ import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.ResourceLocation;
+import org.apache.logging.log4j.LogManager;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
-/** Paints each {@link ClientIcon} into a dynamic texture on first use and draws it tinted. */
+/**
+ * Loads each {@link ClientIcon} into a dynamic texture on first use and draws it tinted. The image
+ * is the icon's {@link ClientIcon#texture} from the topmost resource pack that has it (ours, if no
+ * pack replaces it), painted in code if that can't be read.
+ */
 final class IconTextures {
 
     private static final int TEXTURE_SIZE = ClientIcon.TEXTURE_SIZE;
     private static final Map<ClientIcon, ResourceLocation> TEXTURES = new EnumMap<>(ClientIcon.class);
     // Render thread only. glGetFloat needs a direct buffer of at least 16 floats.
     private static final FloatBuffer FONT_COLOR = BufferUtils.createFloatBuffer(16);
+
+    private static boolean listening;
 
     private IconTextures() {}
 
@@ -74,15 +88,61 @@ final class IconTextures {
     }
 
     private static ResourceLocation texture(Minecraft mc, ClientIcon icon) {
+        if (!listening) {
+            listening = true;
+            Platform.get().onResourceReload(() -> {
+                for (ResourceLocation old : TEXTURES.values()) {
+                    mc.getTextureManager().deleteTexture(old);
+                }
+                TEXTURES.clear();
+            });
+        }
         ResourceLocation texture = TEXTURES.get(icon);
         if (texture == null) {
-            final DynamicTexture dynamicTexture = new DynamicTexture(TEXTURE_SIZE, TEXTURE_SIZE);
-            icon.paint(dynamicTexture.getTextureData());
-            dynamicTexture.updateDynamicTexture();
+            final BufferedImage image = load(mc, icon);
+            final DynamicTexture dynamicTexture;
+            if (image != null) {
+                dynamicTexture = new DynamicTexture(image);
+            } else {
+                dynamicTexture = new DynamicTexture(TEXTURE_SIZE, TEXTURE_SIZE);
+                icon.paint(dynamicTexture.getTextureData());
+                dynamicTexture.updateDynamicTexture();
+            }
             texture = mc.getTextureManager().getDynamicTextureLocation("clienttag_" + icon.id(), dynamicTexture);
             TEXTURES.put(icon, texture);
         }
         return texture;
+    }
+
+    /** The icon's texture from the resource packs, centered on a square, or null if there's none to use. */
+    private static BufferedImage load(Minecraft mc, ClientIcon icon) {
+        final BufferedImage image;
+        try (InputStream in = mc.getResourceManager().getResource(new ResourceLocation("clienttag", icon.texture())).getInputStream()) {
+            image = ImageIO.read(in);
+        } catch (IOException e) {
+            LogManager.getLogger("ClientTag").warn("Couldn't load {}: {}", icon.texture(), e.toString());
+            return null;
+        }
+        if (image == null) {
+            LogManager.getLogger("ClientTag").warn("{} isn't an image", icon.texture());
+            return null;
+        }
+        // Our own glyph textures are a ninth wider than the icon, for Argentum (see IconArt#main).
+        final int height = image.getHeight();
+        final int width = image.getWidth() * 8 == height * 9 ? height : image.getWidth();
+        final int size = Math.max(width, height);
+        // Drawing doesn't smooth textures, so big ones are shrunk smoothly here; small ones keep their pixels.
+        final int side = Math.min(size, TEXTURE_SIZE);
+        final double scale = (double) side / size;
+        final int w = Math.max(1, (int) Math.round(width * scale)), h = Math.max(1, (int) Math.round(height * scale));
+        final int x = (side - w) / 2, y = (side - h) / 2;
+        final BufferedImage square = new BufferedImage(side, side, BufferedImage.TYPE_INT_ARGB);
+        final Graphics2D g = square.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+        g.drawImage(image, x, y, x + w, y + h, 0, 0, width, height, null);
+        g.dispose();
+        return square;
     }
 
 }

@@ -61,7 +61,7 @@ const MAX_BODY = 128 * 1024; // a full lookup plus a full seen
 const MAX_LOOKUP = 512;
 const LOG_SIZE = 2000;
 const MAX_AGENTS = 5000;
-const CLIENT_IDS = new Set(["polyplus", "lunar", "badlion", "dawn", "essential", "norisk", "labymod", "cosmetica", "alpine", "cmclient", "velo", "solar", "solartweaks", "gala", "limyrx", "luka", "axolotl"]);
+const CLIENT_IDS = new Set(["polyplus", "lunar", "badlion", "dawn", "essential", "norisk", "labymod", "cosmetica", "alpine", "cmclient", "velo", "solar", "solartweaks", "gala", "limyrx", "luka", "axolotl", "sourclient"]);
 const DEFAULT_TAG_COLOR = 0xffffff;
 
 // token -> { uuid, expires }
@@ -86,22 +86,29 @@ const usedServerIds = new Map();
 const buckets = new Map();
 // the last LOG_SIZE requests, oldest first: { time, method, path, status, ms, ua }
 const requestLog = [];
-// User-Agent -> { count, first, last }, since startup
+// User-Agent -> { count, first, last, users }, since startup; users is uuid -> { count, last } for the
+// signed-in players whose requests carried it
 const agents = new Map();
 const startedAt = Date.now();
 
-function record(entry) {
+// uuid is the signed-in player who sent the request, if any; it's only kept per User-Agent, not in the log.
+function record(entry, uuid) {
   requestLog.push(entry);
   if (requestLog.length > LOG_SIZE) requestLog.shift();
   let agent = agents.get(entry.ua);
   if (!agent) {
     // Forget the oldest agent rather than grow forever on junk User-Agents.
     if (agents.size >= MAX_AGENTS) agents.delete(agents.keys().next().value);
-    agent = { count: 0, first: entry.time };
+    agent = { count: 0, first: entry.time, users: new Map() };
     agents.set(entry.ua, agent);
   }
   agent.count++;
   agent.last = entry.time;
+  if (!uuid) return;
+  const user = agent.users.get(uuid) ?? { count: 0 };
+  user.count++;
+  user.last = entry.time;
+  agent.users.set(uuid, user);
 }
 
 function loadPlayers() {
@@ -310,7 +317,12 @@ function admin(req, res, path, ip) {
         // clients: every client they've ever reported; onClients: what they're on now, if online.
         return { uuid, ...p, online, showsTag: online && showsTag(entry), onClients: online ? entry.clients : null };
       }).sort((x, y) => y.last - x.last),
-      agents: [...agents].map(([ua, a]) => ({ ua, ...a })).sort((x, y) => y.count - x.count),
+      agents: [...agents].map(([ua, a]) => ({
+        ua,
+        ...a,
+        users: [...a.users].map(([uuid, u]) => ({ uuid, name: players.get(uuid)?.name ?? uuid, ...u }))
+          .sort((x, y) => y.last - x.last),
+      })).sort((x, y) => y.count - x.count),
       requests: requestLog.slice().reverse(),
     }, { "Cache-Control": "no-store" });
   }
@@ -523,6 +535,7 @@ const server = createServer(async (req, res) => {
   const ip = (TRUST_CF && viaTunnel && req.headers["cf-connecting-ip"]) || req.socket.remoteAddress;
   const path = (req.url ?? "/").split("?")[0];
   const start = Date.now();
+  let uuid = null; // who sent it, once we know
   // Everything but the admin page itself goes in the request log - by User-Agent, not by player.
   if (!path.startsWith("/admin")) {
     res.on("finish", () => record({
@@ -532,7 +545,7 @@ const server = createServer(async (req, res) => {
       status: res.statusCode,
       ms: Date.now() - start,
       ua: String(req.headers["user-agent"] ?? "(none)").slice(0, 300),
-    }));
+    }, uuid));
   }
   try {
     if (req.method === "GET" && (path === "/admin" || path === "/admin/api" || path === "/admin/history")) return admin(req, res, path, ip);
@@ -548,10 +561,15 @@ const server = createServer(async (req, res) => {
     }
     if (typeof body !== "object" || body === null) return send(res, 400, { error: "bad body" });
 
-    if (path === "/v1/login") return send(res, ...(await login(body, ip)));
+    if (path === "/v1/login") {
+      const [status, reply] = await login(body, ip);
+      if (status === 200) uuid = reply.uuid;
+      return send(res, status, reply);
+    }
 
     const session = authenticate(req);
     if (!session) return send(res, 401, { error: "unauthorized" });
+    uuid = session.uuid;
     if (path === "/v1/sync") return send(res, ...sync(session, body));
     if (path === "/v1/leave") {
       presence.delete(session.uuid);

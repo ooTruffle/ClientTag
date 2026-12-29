@@ -53,6 +53,14 @@ public final class ClientTagSettings {
         return !LOADED || Present.useServer();
     }
 
+    /**
+     * Whether to sign in to SourClient as this player, to learn which of their SourClient friends
+     * are on it right now. Off unless chosen in the config, so off without OneConfig too.
+     */
+    public static boolean sourClientSignIn() {
+        return LOADED && Present.sourClientSignIn();
+    }
+
     /** Whether to ask the ClientTag server to show other ClientTag users a ClientTag icon by our name. */
     public static boolean showOwnTag() {
         return !LOADED || Present.showOwnTag();
@@ -85,9 +93,14 @@ public final class ClientTagSettings {
         }
     }
 
-    /** Every client, in the order their icons are drawn, left to right. */
+    /** Every client, in the order their icons are drawn, left to right. Leaves out the other clients while the user has those off. */
     public static List<ClientIcon> iconOrder() {
         return LOADED ? Present.iconOrder() : DEFAULT_ORDER;
+    }
+
+    /** Whether the user turned the client off. Unlike {@link #isEnabled}, says nothing about whether the game runs on it. */
+    public static boolean isTurnedOff(ClientIcon icon) {
+        return LOADED && !Present.isEnabled(icon);
     }
 
     public static boolean isEnabled(ClientIcon icon) {
@@ -176,6 +189,10 @@ public final class ClientTagSettings {
 
         static boolean useServer() {
             return config().useServer;
+        }
+
+        static boolean sourClientSignIn() {
+            return config().sourClientSignIn;
         }
 
         static boolean showOwnTag() {

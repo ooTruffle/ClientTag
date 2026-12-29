@@ -2,21 +2,27 @@ package com.ootruffle.clienttag.config;
 
 import com.ootruffle.clienttag.NativeClients;
 import com.ootruffle.clienttag.render.ClientIcon;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.polyfrost.compose.render.PolyColor;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.polyfrost.oneconfig.api.config.v1.Config;
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager;
+import org.polyfrost.oneconfig.api.config.v1.Node;
 import org.polyfrost.oneconfig.api.config.v1.Property;
+import org.polyfrost.oneconfig.api.config.v1.Tree;
 import org.polyfrost.oneconfig.api.config.v1.annotations.Color;
 import org.polyfrost.oneconfig.api.config.v1.annotations.DraggableList;
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch;
@@ -27,7 +33,7 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.TextList;
  * OneConfig is installed - everything else reads settings through that class.
  * <p>
  * Display options are on the General tab. Each client has its own tab (smaller ones share
- * the Other Clients tab, a section each), where it can be
+ * the Other Clients tab, a section each, which one switch turns off and hides), where it can be
  * hidden, or have its icon drawn in one fixed color instead of the color its client
  * reports for each player.
  * <p>
@@ -35,6 +41,9 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.TextList;
  * {@code <key>Color} fields here, named after its {@link ClientIcon#configKey()}.
  */
 public final class ClientTagConfig extends Config {
+
+    /** The tab the smaller clients share. A client is one of them if its options are on it. */
+    private static final String OTHER_CLIENTS = "Other Clients";
 
     public static final ClientTagConfig INSTANCE = new ClientTagConfig();
 
@@ -46,6 +55,14 @@ public final class ClientTagConfig extends Config {
 
     @DraggableList(title = "Icon Order", description = "Drag clients into the order their icons are drawn in, left to right.", subcategory = "Display")
     public String[] iconOrder = IconOrder.names(IconOrder.resolve(null));
+
+    // Shown instead of the list above while the other clients are off. Dragging it reorders that
+    // one, which stays the order that counts, so the other clients keep their places in it.
+    @DraggableList(title = "Icon Order", description = "Drag clients into the order their icons are drawn in, left to right.", subcategory = "Display")
+    public String[] mainIconOrder = IconOrder.names(IconOrder.withoutOthers(IconOrder.resolve(null)));
+
+    @Switch(title = "Show Other Clients", description = "Turn off to disable every client on the Other Clients tab at once, and remove the tab and those clients from the icon order. Their own settings are kept for when you turn it back on.", subcategory = "Display")
+    public boolean showOtherClients = true;
 
     @Switch(title = "Use ClientTag Server", description = "Share which client you're really on with other ClientTag users, and learn theirs, so only real tags are shown. Anyone can look players up on this server.", subcategory = "ClientTag Server")
     public boolean useServer = true;
@@ -172,6 +189,15 @@ public final class ClientTagConfig extends Config {
     @Color(title = "Color", category = "Other Clients", subcategory = "AxolotlClient", alpha = false)
     public PolyColor axolotlColor = new PolyColor(0xFFE8467C);
 
+    @Switch(title = "Show SourClient", description = "SourClient says which players are SourClient users - the players it draws its badge for - and the icon takes each player's badge color.", category = "Other Clients", subcategory = "SourClient")
+    public boolean sourClientEnabled = true;
+    @Switch(title = "Custom Color", description = "Use one color for everyone instead of each player's SourClient badge color.", category = "Other Clients", subcategory = "SourClient")
+    public boolean sourClientCustomColor = false;
+    @Color(title = "Color", category = "Other Clients", subcategory = "SourClient", alpha = false)
+    public PolyColor sourClientColor = new PolyColor(0xFF31D11F);
+    @Switch(title = "Sign In to SourClient", description = "Signs in to SourClient with your Minecraft account (like SourClient does, through Mojang) to read your SourClient friends list. Friends who are in-game on SourClient right now keep the icon and friends who aren't lose it. Other players can't be checked this way.", category = "Other Clients", subcategory = "SourClient")
+    public boolean sourClientSignIn = false;
+
     @Switch(title = "Show ClientTag", description = "For ClientTag users who chose to show it, or aren't on any other client. Needs the ClientTag server.", category = "ClientTag")
     public boolean clientTagEnabled = true;
     @Switch(title = "Custom Color", description = "Use one color for everyone instead of the color the ClientTag server gives each player.", category = "ClientTag")
@@ -207,6 +233,19 @@ public final class ClientTagConfig extends Config {
         }
         hideIf("showOwnTag", () -> !useServer);
         hideIf("shareSeen", () -> !useServer);
+        hideIf("sourClientSignIn", () -> !sourClientEnabled);
+        hideIf("iconOrder", () -> !showOtherClients);
+        hideIf("mainIconOrder", () -> showOtherClients);
+        addCallback("mainIconOrder", () -> {
+            if (!showOtherClients) {
+                getProperty("iconOrder").setAs(IconOrder.names(
+                        IconOrder.reorderMain(IconOrder.resolve(iconOrder), IconOrder.resolve(mainIconOrder))));
+            }
+        });
+        addCallback("showOtherClients", () -> {
+            applyShowOtherClients(tree);
+            SettingsPage.rebuild(tree);
+        });
         for (ClientIcon icon : ClientIcon.values()) {
             final String key = icon.configKey();
             hideIf(key + "Color", () -> !Options.of(icon).customColor(this));
@@ -218,6 +257,27 @@ public final class ClientTagConfig extends Config {
                 }
             }
         }
+    }
+
+    /** Also runs after a profile switch, which rebuilds the tree. */
+    @Override
+    protected void onInitialized(Tree tree) {
+        applyShowOtherClients(tree);
+    }
+
+    /**
+     * Leaves the Other Clients tab out of the settings page while those clients are off, and
+     * brings the shorter icon order list up to date. OneConfig drops a tab only if all its options
+     * are marked hidden: with {@link #hideIf} it would stay, empty.
+     */
+    private void applyShowOtherClients(Tree tree) {
+        for (Node option : tree.map.values()) {
+            if (OTHER_CLIENTS.equals(option.<Object>getMetadata("category"))) {
+                option.addMetadata("hidden", !showOtherClients);
+            }
+        }
+        getProperty(tree, "mainIconOrder").setAsSilently(
+                IconOrder.names(IconOrder.withoutOthers(IconOrder.resolve(iconOrder))));
     }
 
     /**
@@ -237,14 +297,15 @@ public final class ClientTagConfig extends Config {
         getProperty("flagList").setAs(rows);
     }
 
-    /** Every client, in the order the user wants their icons drawn. */
+    /** Every client, less the other clients if those are off, in the order the user wants their icons drawn. */
     public List<ClientIcon> iconOrder() {
-        return IconOrder.of(iconOrder);
+        return IconOrder.of(iconOrder, showOtherClients);
     }
 
     /** Whether the user wants this client's icon shown. */
     public boolean isEnabled(ClientIcon icon) {
-        return Options.of(icon).enabled(this);
+        final Options options = Options.of(icon);
+        return options.enabled(this) && (showOtherClients || !options.other);
     }
 
     /** The RGB color to draw the icon in, given the color its client reported for the player. */
@@ -260,14 +321,31 @@ public final class ClientTagConfig extends Config {
         // Render thread only.
         private static String[] source;
         private static List<ClientIcon> order;
+        private static List<ClientIcon> mainOrder;
 
-        static List<ClientIcon> of(String[] names) {
+        static List<ClientIcon> of(String[] names, boolean withOthers) {
             // OneConfig may edit the array in place, so compare against a copy rather than by reference.
             if (order == null || !Arrays.equals(names, source)) {
                 source = names == null ? null : names.clone();
                 order = resolve(names);
+                mainOrder = withoutOthers(order);
             }
-            return order;
+            return withOthers ? order : mainOrder;
+        }
+
+        /** The icons that aren't on the Other Clients tab, in the same order. */
+        static List<ClientIcon> withoutOthers(List<ClientIcon> icons) {
+            final List<ClientIcon> main = new ArrayList<>(icons);
+            main.removeIf(icon -> Options.of(icon).other);
+            return Collections.unmodifiableList(main);
+        }
+
+        /** {@code icons} with the main clients in the order {@code main} has them, and the other clients left where they are. */
+        static List<ClientIcon> reorderMain(List<ClientIcon> icons, List<ClientIcon> main) {
+            final Iterator<ClientIcon> next = withoutOthers(main).iterator();
+            final List<ClientIcon> reordered = new ArrayList<>(icons);
+            reordered.replaceAll(icon -> Options.of(icon).other ? icon : next.next());
+            return reordered;
         }
 
         /** The clients named, in order, followed by any left out in their default order. */
@@ -295,6 +373,34 @@ public final class ClientTagConfig extends Config {
     }
 
     /**
+     * Makes an open settings page pick up tabs that came or went. OneConfig works the tabs out once
+     * per visit and has no API to redo that, but does when its registry gets a config from another
+     * source - so ours is handed over as another source's and straight back. If a OneConfig update
+     * breaks this, the tabs are only right the next time the page is opened.
+     */
+    private static final class SettingsPage {
+        private static final Logger LOGGER = LogManager.getLogger("ClientTag");
+
+        static void rebuild(Tree tree) {
+            try {
+                final String api = "org.polyfrost.oneconfig.internal.ui.api.";
+                final Class<?> registry = Class.forName(api + "ConfigRegistry");
+                final Class<?> source = Class.forName(api + "ConfigSource");
+                final Method register = registry.getMethod("registerTree", Tree.class, source);
+                final Object instance = registry.getField("INSTANCE").get(null);
+                final Object own = source.getField("OC").get(null);
+                try {
+                    register.invoke(instance, tree, source.getField("Compat").get(null));
+                } finally {
+                    register.invoke(instance, tree, own);
+                }
+            } catch (ReflectiveOperationException | LinkageError e) {
+                LOGGER.warn("Couldn't refresh the settings page; its tabs update when it's reopened", e);
+            }
+        }
+    }
+
+    /**
      * A client's three option fields, found by {@link ClientIcon#configKey()}. Kept out of the
      * config class itself so OneConfig never sees it.
      */
@@ -310,12 +416,15 @@ public final class ClientTagConfig extends Config {
         private final Field enabled;
         private final Field customColor;
         private final Field color;
+        /** Whether they're on the Other Clients tab. */
+        private final boolean other;
 
         private Options(String key) {
             try {
                 enabled = ClientTagConfig.class.getField(key + "Enabled");
                 customColor = ClientTagConfig.class.getField(key + "CustomColor");
                 color = ClientTagConfig.class.getField(key + "Color");
+                other = OTHER_CLIENTS.equals(enabled.getAnnotation(Switch.class).category());
             } catch (NoSuchFieldException e) {
                 throw new IllegalStateException("ClientTagConfig is missing an option for \"" + key + "\"", e);
             }

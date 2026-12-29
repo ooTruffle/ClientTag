@@ -18,6 +18,7 @@
     {"type": "bitmap", "file": "clienttag:font/gala.png", "ascent": 7, "height": 8, "chars": ["\uE70E"]},
     {"type": "bitmap", "file": "clienttag:font/limyrx.png", "ascent": 7, "height": 8, "chars": ["\uE70F"]},
     {"type": "bitmap", "file": "clienttag:font/luka.png", "ascent": 7, "height": 8, "chars": ["\uE710"]},
-    {"type": "bitmap", "file": "clienttag:font/axolotl.png", "ascent": 7, "height": 8, "chars": ["\uE711"]}
+    {"type": "bitmap", "file": "clienttag:font/axolotl.png", "ascent": 7, "height": 8, "chars": ["\uE711"]},
+    {"type": "bitmap", "file": "clienttag:font/sourclient.png", "ascent": 7, "height": 8, "chars": ["\uE713"]}
   ]
 }
