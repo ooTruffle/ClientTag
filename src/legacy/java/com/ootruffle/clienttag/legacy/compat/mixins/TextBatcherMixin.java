@@ -44,7 +44,8 @@ public abstract class TextBatcherMixin {
     }
 
     @ModifyArg(
-            method = {"stringWidth", "charWidth"},
+            /**This is here to fix a argentum issue when forceing shadows **/
+            method = {"stringWidth", "charWidth", "scanShadow"},
             at = @At(value = "INVOKE", target = "Ldev/rdh/argentum/impl/render/gui/font/FontSet;glyph(IZ)Ldev/rdh/argentum/impl/render/gui/font/Glyph;"),
             index = 0,
             require = 0
