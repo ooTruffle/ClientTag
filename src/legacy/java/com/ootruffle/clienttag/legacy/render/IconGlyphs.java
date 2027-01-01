@@ -79,7 +79,7 @@ public final class IconGlyphs {
     }
 
     private static Character charFor(ClientIcon.Tinted icon) {
-        final Integer key = icon.icon().ordinal() << 24 | icon.color() & 0xFFFFFF;
+        final Integer key = icon.icon().ordinal() << 24 | icon.color() & 0xF8F8F8;
         Character c = CHARS.get(key);
         if (c == null && next < CAPACITY) {
             ICONS[next] = icon;
