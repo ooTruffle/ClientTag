@@ -9,7 +9,7 @@ import org.polyfrost.oneconfig.api.notifications.v1.NotificationType;
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications;
 
 /**
- * The updater's OneConfig notifications (see {@link com.ootruffle.clienttag.update.Updater}).
+ * ClientTag's OneConfig notifications, mostly the updater's (see {@link com.ootruffle.clienttag.update.Updater}).
  * Every method returns null / false without OneConfig, or if the notification couldn't be shown,
  * so the caller falls back to an in-game screen. Notifications are handed out as plain objects, so
  * callers never touch OneConfig's classes; {@link Present} is never loaded without OneConfig.
@@ -53,6 +53,15 @@ public final class UpdateNotifications {
         }
     }
 
+    public static boolean warning(String title, String message) {
+        try {
+            return LOADED && Present.warning(title, message) != null;
+        } catch (Throwable t) {
+            warn(t);
+            return false;
+        }
+    }
+
     public static void dismiss(Object notification) {
         if (!LOADED || notification == null) {
             return;
@@ -88,6 +97,11 @@ public final class UpdateNotifications {
 
         static Object error(String title, String message) {
             return Notifications.error(title, message);
+        }
+
+        static Object warning(String title, String message) {
+            // Longer than usual: it's more to read, and comes up in the middle of a game.
+            return Notifications.warning(title, message, 12_000L);
         }
 
         static void dismiss(Object notification) {

@@ -116,6 +116,14 @@ public final class ClientTagSettings {
         return !LOADED || Present.isEnabled(icon);
     }
 
+    /** Turns the client off in the settings, as the user could. False without OneConfig: there's no setting then. */
+    public static boolean turnOff(ClientIcon icon) {
+        if (LOADED) {
+            Present.turnOff(icon);
+        }
+        return LOADED;
+    }
+
     /** The RGB color to draw the icon in, given the color its client reported for the player. */
     public static int color(ClientIcon icon, int reportedColor) {
         return LOADED ? Present.color(icon, reportedColor) : reportedColor;
@@ -234,6 +242,10 @@ public final class ClientTagSettings {
 
         static boolean isEnabled(ClientIcon icon) {
             return config().isEnabled(icon);
+        }
+
+        static void turnOff(ClientIcon icon) {
+            config().turnOff(icon);
         }
 
         static int color(ClientIcon icon, int reportedColor) {

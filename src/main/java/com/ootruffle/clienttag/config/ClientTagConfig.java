@@ -150,9 +150,9 @@ public final class ClientTagConfig extends Config {
     @Color(title = "Color", category = "Other Clients", subcategory = "Velo Client", alpha = false)
     public PolyColor veloColor = new PolyColor(0xFF4DA6FF);
 
-    @Switch(title = "Show Solar Client", description = "Solar keeps accounts, not sessions, so this marks players who use Solar Client.", category = "Other Clients", subcategory = "Solar Client")
+    @Switch(title = "Show Solar Client", description = "Marks players who are on Solar Client right now, in the color of their Solar rank.", category = "Other Clients", subcategory = "Solar Client")
     public boolean solarEnabled = true;
-    @Switch(title = "Custom Color", description = "Use another color than yellow for the Solar sun.", category = "Other Clients", subcategory = "Solar Client")
+    @Switch(title = "Custom Color", description = "Use one color for every Solar sun instead of the player's rank color.", category = "Other Clients", subcategory = "Solar Client")
     public boolean solarCustomColor = false;
     @Color(title = "Color", category = "Other Clients", subcategory = "Solar Client", alpha = false)
     public PolyColor solarColor = new PolyColor(0xFFFFC21A);
@@ -310,6 +310,12 @@ public final class ClientTagConfig extends Config {
     public boolean isEnabled(ClientIcon icon) {
         final Options options = Options.of(icon);
         return options.enabled(this) && (showOtherClients || !options.other);
+    }
+
+    /** Turns this client's own switch off, and saves that. */
+    void turnOff(ClientIcon icon) {
+        getProperty(icon.configKey() + "Enabled").setAs(false);
+        save();
     }
 
     /** The RGB color to draw the icon in, given the color its client reported for the player. */

@@ -56,9 +56,11 @@ public final class EssentialTagManager {
     private static boolean wasEnabled = true;
     private static int tickCounter;
 
+    /** Set once retrying is pointless (suspended, or our protocol is outdated); off until the game restarts. */
+    private static volatile boolean disabled;
+
     // Background thread only.
     private static boolean active;
-    private static boolean disabled;
     private static EssentialSocket socket;
     private static long connectedAt;
     private static final Set<UUID> subscribed = new HashSet<>();
@@ -69,7 +71,8 @@ public final class EssentialTagManager {
 
     /** Whether the client has said if this player is on it (see {@link WhoCommand}). */
     public static boolean hasAnswered(UUID uuid) {
-        return answers.has(uuid);
+        // With Essential given up on, nobody will ever be marked, so /clienttag who shouldn't wait for it.
+        return disabled || answers.has(uuid);
     }
 
     /** The Essential indicator color (RGB), or null if they have no Essential icon (or it's not known yet). */

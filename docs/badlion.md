@@ -44,7 +44,9 @@ ClientTag users see the paw.
 1. **A JWT.** Badlion's launcher gets one by asking Lunar's authenticator for a token with the
    `LAUNCHER_BADLION_AUTHENTICATE` initiator (`LunarAuthenticator.fetchToken(..., initiator)`), then
    trading it over Badlion's socket.io connection for a Badlion one. It's cached for 20 minutes and
-   fetched again when the gateway rejects it.
+   fetched again when the gateway rejects it. A Minecraft account without a Badlion account is
+   refused with `NO_ACCOUNT`; ClientTag then turns *Show Badlion Client* off and says so in a
+   OneConfig notification. Without OneConfig, Badlion is off until the game restarts.
 2. **One bulk call.** `POST /cosmetics.CosmeticsService/HasCosmeticBulk` on
    `https://launchermessenger.badlion.net` asks about every visible player at once. The request and
    reply are gRPC frames wrapping a JSON string in protobuf field 1; the reply's `d` array lines up

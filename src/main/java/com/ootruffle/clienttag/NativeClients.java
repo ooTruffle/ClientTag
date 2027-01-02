@@ -58,6 +58,13 @@ public final class NativeClients {
                 .orElse(false);
     }
 
+    /** Solar's mod ID is just "solar", so its name has to match too. Before its rewrite it was "rclient". */
+    public static boolean isSolarClient() {
+        return anyMod("rclient") || FabricLoader.getInstance().getModContainer("solar")
+                .map(mod -> mod.getMetadata().getName().toLowerCase(Locale.ROOT).startsWith("solar client"))
+                .orElse(false);
+    }
+
     /**
      * Alpine's mod is obfuscated into one flat {@code alpineclient} package, and its launcher
      * runs the game from %APPDATA%\.alpineclient\minecraft, so either gives it away.

@@ -38,6 +38,8 @@ public final class BadlionAuth {
     private static final String EXCHANGE = "auth-Auth-moonsworthAuth";
     /** What Lunar's authenticator should issue the token for; Badlion's own launcher asks for this too. */
     private static final String INITIATOR = "LAUNCHER_BADLION_AUTHENTICATE";
+    /** The exchange's error for a Minecraft account that has no Badlion account. */
+    private static final String NO_ACCOUNT = "NO_ACCOUNT";
     /** Badlion's gateway starts refusing the JWT after this; better to fetch a new one early. */
     private static final long TTL_MS = 20L * 60L * 1000L;
     private static final long TIMEOUT_SECONDS = 20L;
@@ -47,6 +49,13 @@ public final class BadlionAuth {
 
     private static volatile String jwt;
     private static volatile long fetchedAt;
+
+    /** The Minecraft account has never been used with Badlion, so it has nothing to give a JWT for. */
+    public static final class NoAccountException extends Exception {
+        NoAccountException() {
+            super("this Minecraft account has no Badlion account");
+        }
+    }
 
     private BadlionAuth() {}
 
@@ -104,6 +113,10 @@ public final class BadlionAuth {
                 throw new IllegalStateException("Badlion auth refused: " + trim(reply.toString()));
             }
             final JsonObject issued = result.getAsJsonObject();
+            final JsonElement error = issued.get("error");
+            if (error != null && error.isJsonPrimitive() && NO_ACCOUNT.equals(error.getAsString())) {
+                throw new NoAccountException();
+            }
             if (!issued.has("success") || !issued.get("success").getAsBoolean() || !issued.has("jwt")) {
                 throw new IllegalStateException("Badlion auth refused: " + trim(reply.toString()));
             }

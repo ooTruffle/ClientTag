@@ -1,7 +1,9 @@
 package com.ootruffle.clienttag;
 
 import com.ootruffle.clienttag.badlion.BadlionApi;
+import com.ootruffle.clienttag.badlion.BadlionAuth;
 import com.ootruffle.clienttag.config.ClientTagSettings;
+import com.ootruffle.clienttag.config.UpdateNotifications;
 import com.ootruffle.clienttag.platform.Platform;
 import com.ootruffle.clienttag.render.ClientIcon;
 import java.util.ArrayList;
@@ -52,7 +54,12 @@ public final class BadlionTagManager {
     private static final AtomicReference<Set<UUID>> pendingVisible = new AtomicReference<>();
     private static final ExecutorService EXECUTOR = Tracking.worker("ClientTag-Badlion");
 
+    /** Set when Badlion says we have no account there, for the client thread to turn Badlion off. */
+    private static volatile boolean noAccount;
+
     // Client thread only.
+    /** Off until the game restarts: we have no Badlion account, and there's no setting to turn off without OneConfig. */
+    private static boolean gaveUp;
     private static String lastAddress;
     private static int tickCounter;
 
@@ -77,13 +84,18 @@ public final class BadlionTagManager {
 
     /** Whether Badlion has said if this player has a nametag icon, since we joined this server. */
     public static boolean hasAnswered(UUID uuid) {
-        return answers.has(uuid);
+        // With Badlion given up on, nobody will ever be marked, so /clienttag who shouldn't wait for it.
+        return gaveUp || answers.has(uuid);
     }
 
     public static void onClientTick() {
         final Platform platform = Platform.get();
+        if (noAccount) {
+            noAccount = false;
+            turnOff();
+        }
         // Turned off in the settings: leave the server as far as this client knows, and forget everyone.
-        final boolean enabled = ClientTagSettings.isEnabled(ClientIcon.BADLION);
+        final boolean enabled = !gaveUp && ClientTagSettings.isEnabled(ClientIcon.BADLION);
         final String address = enabled ? platform.currentServerAddress() : null;
         if (!Objects.equals(address, lastAddress)) {
             lastAddress = address;
@@ -108,6 +120,23 @@ public final class BadlionTagManager {
         if (pendingVisible.getAndSet(visible) == null) {
             EXECUTOR.execute(BadlionTagManager::sync);
         }
+    }
+
+    /**
+     * Turns Badlion off in the settings, where the user can turn it back on to try again (say, once
+     * they've made an account), and tells them why.
+     */
+    private static void turnOff() {
+        if (!ClientTagSettings.isEnabled(ClientIcon.BADLION)) {
+            return;
+        }
+        if (!ClientTagSettings.turnOff(ClientIcon.BADLION)) {
+            gaveUp = true;
+            return;
+        }
+        UpdateNotifications.warning("Badlion Client turned off",
+                "You don't have a Badlion account, so ClientTag can't look up Badlion players. "
+                        + "Once you've made one, turn Badlion back on in ClientTag's settings.");
     }
 
     private static void addVisible(Set<UUID> visible, UUID uuid, UUID self) {
@@ -164,6 +193,11 @@ public final class BadlionTagManager {
             nextAttempt = 0L;
             LOGGER.debug("Badlion: asked about {} players, {} have a nametag icon ({} known this server)",
                     lookup.size(), withIcon.size(), players.size());
+        } catch (BadlionAuth.NoAccountException e) {
+            // Not a problem with Badlion, so ClientHealth isn't told. No retries: only a change of server resets this.
+            nextAttempt = Long.MAX_VALUE;
+            LOGGER.warn("Turning Badlion off: {}", e.getMessage());
+            noAccount = true;
         } catch (Exception e) {
             ClientHealth.failed(ClientIcon.BADLION, e);
             LOGGER.warn("Badlion lookup failed ({}), retrying in {}s", e.toString(), backoff / 1000);

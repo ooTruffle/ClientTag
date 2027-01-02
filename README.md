@@ -38,7 +38,7 @@ Download the jar for your Minecraft version from [GitHub Releases](https://githu
 | <img src="docs/icons/alpine.png" width="32" alt="Alpine Client"> | Alpine Client |
 | <img src="docs/icons/cmclient.png" width="32" alt="CMClient"> | CMClient |
 | <img src="docs/icons/velo.png" width="32" alt="Velo Client"> | Velo Client |
-| <img src="docs/icons/solar.png" width="32" alt="Solar Client"> | Solar Client (OneClient fork) |
+| <img src="docs/icons/solar.png" width="32" alt="Solar Client"> | Solar Client |
 | <img src="docs/icons/solartweaks.png" width="32" alt="Solar Tweaks"> | Solar Tweaks |
 | <img src="docs/icons/gala.png" width="32" alt="Gala Client"> | Gala Client (PolyPlus fork) |
 | <img src="docs/icons/limyrx.png" width="32" alt="Limyrx"> | Limyrx |
@@ -52,7 +52,7 @@ Lunar, Dawn and LabyMod icons take the color the client reports for each player 
 
 The Badlion icon marks players with a Badlion nametag icon equipped - the icon Badlion itself draws next to their name. It can't mean "on Badlion right now": Badlion keeps an account's cosmetics rather than its session, and its gateway has no presence lookup to ask (see [docs/badlion.md](docs/badlion.md)).
 
-The Solar Client icon is similar: Solar's public lookup says which players have a Solar Client account - the players Solar itself draws its sun badge for - not who's on it right now. Solar Tweaks runs inside Lunar and reports itself to the ClientTag server, so its icon means a player is running Solar Tweaks right now; it replaces the Lunar icon for them. It needs no lookup of its own.
+Solar Client's lookup says who is on Solar right now, so the Solar Client icon means exactly that. It needs no sign-in. The icon takes the color of the player's Solar rank, or the color they picked if they have Solar+, and is yellow for everyone else. Solar Tweaks runs inside Lunar and reports itself to the ClientTag server, so its icon means a player is running Solar Tweaks right now; it replaces the Lunar icon for them. It needs no lookup of its own.
 
 Gala Client is PolyPlus rebranded, with its own servers. Its icon works like the OneClient one: players are looked up on Gala's own websocket, which says who is online on Gala right now - the players Gala draws its purple badge for.
 
@@ -62,7 +62,7 @@ Luka Client's service answers which players are online on luka - the players luk
 
 AxolotlClient's service answers, for each player, whether their AxolotlClient is connected right now - what AxolotlClient draws its badge from - so the AxolotlClient icon means "on AxolotlClient right now". It needs no sign-in. It answers one player at a time, so on a full server the icons fill in over the first minute (newly seen players are always asked about first). The icon is our own axolotl head in axolotl pink, not AxolotlClient's badge.
 
-SourClient's service answers which players are SourClient users - the players SourClient draws its badge by the name of - and in which color, so the SourClient icon takes each player's badge color: green by default, the color they picked if they have SourClient gold, or their staff, developer or beta tester color. Like the Badlion and Solar icons, it means "has SourClient", not "on SourClient right now". It needs no sign-in. The icon is our own lemon slice, not SourClient's logo.
+SourClient's service answers which players are SourClient users - the players SourClient draws its badge by the name of - and in which color, so the SourClient icon takes each player's badge color: green by default, the color they picked if they have SourClient gold, or their staff, developer or beta tester color. Like the Badlion icon, it means "has SourClient", not "on SourClient right now". It needs no sign-in. The icon is our own lemon slice, not SourClient's logo.
 
 SourClient has no public lookup for who is on it right now; only a signed-in account's friends list says which of its friends are in-game. **Sign In to SourClient** (under **Other Clients > SourClient**, off by default) signs in with your Minecraft account the way SourClient does - a Mojang session join, so your access token only goes to Mojang - and reads your SourClient friends list once a minute. Friends who are in-game on SourClient then keep the icon and friends who aren't lose it; other players still show "has SourClient". ClientTag only reads the list: it never reports you as online on SourClient.
 

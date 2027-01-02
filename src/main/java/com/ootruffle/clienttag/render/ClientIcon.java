@@ -147,7 +147,6 @@ public enum ClientIcon {
             .answered(VeloTagManager::hasAnswered)
             .config("velo", "Not running on Velo Client")
             .runningWhen(() -> NativeClients.anyMod("velo-client"))),
-    // Solar Client is a OneClient fork; its bundled mod keeps the project's earlier id, "rclient".
     SOLAR(new Spec("solar", "Solar Client", '\uE00D')
             .color(SolarTagManager::getSolarColor)
             .preview(0xFFC21A)
@@ -155,7 +154,7 @@ public enum ClientIcon {
             .tick(SolarTagManager::onClientTick)
             .answered(SolarTagManager::hasAnswered)
             .config("solar", "Not running on Solar Client")
-            .runningWhen(() -> NativeClients.anyMod("rclient"))),
+            .runningWhen(() -> NativeClients.isSolarClient())),
     // Solar Tweaks runs inside Lunar, so it isn't one of the native clients ClientTag can be on.
     SOLARTWEAKS(new Spec("solartweaks", "Solar Tweaks", '\uE012')
             .color(ClientTagUsers::getSolarTweaksColor)
