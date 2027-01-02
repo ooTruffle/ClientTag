@@ -12,3 +12,6 @@ server/node_modules/
 server/players.json
 server/history.json
 server/seen.json
+server/limits.json
+server/visitors.json
+server/blocked.json

@@ -3,16 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
 <title>ClientTag Server</title>
 <style>
   :root {
     --bg: #f6f6f8; --panel: #ffffff; --text: #1d1d22; --muted: #6b6b76; --line: #e3e3e8;
-    --accent: #7c5cd6; --ok: #2f8a4f; --warn: #b7791f; --bad: #c0392b;
+    --accent: #7c5cd6; --luka: #0b7f95; --ok: #2f8a4f; --warn: #b7791f; --bad: #c0392b;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #141418; --panel: #1d1d23; --text: #ececf1; --muted: #9a9aa6; --line: #2e2e36;
-      --accent: #b48cff; --ok: #5cc98a; --warn: #e0b04f; --bad: #ef6b5e;
+      --accent: #b48cff; --luka: #2bb8d1; --ok: #5cc98a; --warn: #e0b04f; --bad: #ef6b5e;
     }
   }
   * { box-sizing: border-box; }
@@ -32,6 +33,16 @@
   .bar h2 { margin: 0; margin-right: auto; }
   input[type=search] { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; min-width: 220px; font: inherit; }
   label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
+  .limit-form input, .limit-form select { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font: inherit; }
+  .limit-form input[type=text] { flex: 1 1 260px; min-width: 0; }
+  .limit-form input[type=number] { width: 100px; }
+  #limitHint { margin: 0 0 10px; min-height: 1.45em; }
+  td.agents > div + div { margin-top: 4px; }
+  td.agents button { margin-left: 6px; padding: 0 6px; font: 12.5px system-ui, sans-serif; }
+  td.ip { font-family: ui-monospace, monospace; font-size: 12.5px; white-space: nowrap; }
+  td.path { word-break: break-all; min-width: 200px; }
+  td.actions { white-space: nowrap; text-align: right; }
+  td.actions button + button { margin-left: 6px; }
   .scroll { overflow-x: auto; max-height: 520px; overflow-y: auto; }
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -47,6 +58,8 @@
   .tabs button:hover { color: var(--text); }
   .tabs button[aria-selected=true] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
   .tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .blocked-bar { margin-top: 24px; }
+  .views { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
   .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 0 20px; align-items: start; }
   header label { margin-left: auto; }
   .panel .scroll { max-height: 70vh; }
@@ -55,6 +68,8 @@
   td.users button { margin-left: 6px; padding: 0 6px; font-size: 12.5px; }
   .chip { display: inline-block; padding: 1px 8px; border-radius: 99px; background: var(--bg); border: 1px solid var(--line); margin: 0 6px 6px 0; }
   .ours { color: var(--accent); }
+  /* Not luka purple, which is too close to the ClientTag one. */
+  .luka { color: var(--luka); }
   .s2 { color: var(--ok); } .s4 { color: var(--warn); } .s5 { color: var(--bad); }
   #error { color: var(--bad); }
   td.uuid { font-family: ui-monospace, monospace; font-size: 12.5px; color: var(--muted); }
@@ -241,12 +256,35 @@
 
   <section>
     <div class="bar">
+      <h2>Rate limits</h2>
+      <span class="muted">Shared by everyone the limit matches. Over it, they get HTTP 429. 0 blocks them. The admin page is never limited.</span>
+    </div>
+    <form class="bar limit-form" id="limitForm">
+      <select id="limitExact" aria-label="How to match the user agent">
+        <option value="contains">User agent contains</option>
+        <option value="exact">User agent is exactly</option>
+      </select>
+      <input type="text" id="limitMatch" maxlength="300" required placeholder="python-requests" aria-label="User agent">
+      <label><input type="number" id="limitPerMinute" min="0" max="1000000" step="1" value="10" required> per minute</label>
+      <button type="submit">Set limit</button>
+    </form>
+    <p class="muted" id="limitHint"></p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>User agent</th><th>Limit</th><th title="Requests refused since startup">Refused</th><th>Last refused</th><th></th></tr></thead>
+        <tbody id="limits"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="bar">
       <h2>User agents since startup</h2>
       <input type="search" id="agentFilter" placeholder="Filter by user agent or player">
     </div>
     <div class="scroll">
       <table>
-        <thead><tr><th>User agent</th><th title="Signed-in players whose requests carried this user agent, latest first">Users</th><th>Requests</th><th>First seen</th><th>Last seen</th></tr></thead>
+        <thead><tr><th>User agent</th><th title="Signed-in players whose requests carried this user agent, latest first">Users</th><th>Requests</th><th>First seen</th><th>Last seen</th><th></th></tr></thead>
         <tbody id="agents"></tbody>
       </table>
     </div>
@@ -255,16 +293,60 @@
 
   <div class="panel" role="tabpanel" id="requestsPanel" aria-labelledby="tab-requests" hidden>
 
-  <section>
+  <div class="views" id="requestViews">
+    <button data-view="recentView" aria-pressed="true">Recent</button>
+    <button data-view="unknownView" aria-pressed="false">Unknown endpoints</button>
+    <button data-view="visitorsView" aria-pressed="false">Not the mod</button>
+  </div>
+
+  <section id="recentView">
     <div class="bar">
       <h2>Recent requests</h2>
       <input type="search" id="requestFilter" placeholder="Filter by user agent, path or status">
-      <label><input type="checkbox" id="hideOurs"> Hide ClientTag</label>
+      <label><input type="checkbox" id="hideOurs"> Hide ClientTag and Luka</label>
     </div>
     <div class="scroll">
       <table>
         <thead><tr><th>Time</th><th>Request</th><th>Status</th><th>ms</th><th>User agent</th></tr></thead>
         <tbody id="requests"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="unknownView" hidden>
+    <div class="bar">
+      <h2>Unknown endpoints since startup</h2>
+      <span class="muted">Requests for anything this server doesn't have, latest first.</span>
+      <input type="search" id="unknownFilter" placeholder="Filter by path or user agent">
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Request</th><th>Hits</th><th>User agents</th><th>First</th><th>Last</th></tr></thead>
+        <tbody id="unknown"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="visitorsView" hidden>
+    <div class="bar">
+      <h2>Visitors that aren't the mod</h2>
+      <span class="muted">Kept for 30 days after their last request. Signed-in ClientTag and Luka users are never listed.</span>
+      <input type="search" id="visitorFilter" placeholder="Filter by IP, path or user agent">
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>IP</th><th>Why</th><th>Requests</th><th>What they hit</th><th>User agents</th><th>First</th><th>Last</th><th></th></tr></thead>
+        <tbody id="visitors"></tbody>
+      </table>
+    </div>
+    <div class="bar blocked-bar">
+      <h2>Blocked IPs</h2>
+      <span class="muted">Everything they ask for gets HTTP 403, except the admin page. IPv6 is blocked by /64, one connection's usual range.</span>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>IP</th><th>Blocked since</th><th title="Requests refused since startup">Refused</th><th>Last refused</th><th></th></tr></thead>
+        <tbody id="blocks"></tbody>
       </table>
     </div>
   </section>
@@ -274,7 +356,8 @@
   // Everything from the server (User-Agents especially) is untrusted: text only, never HTML.
   let data = null;
   const $ = (id) => document.getElementById(id);
-  const ours = (ua) => /^ClientTag\//.test(ua);
+  const ours = (ua) => /^(ClientTag|luka)\//i.test(ua);
+  const uaClass = (ua) => (/^luka\//i.test(ua) ? "ua luka" : ours(ua) ? "ua ours" : "ua");
   const time = (ms) => new Date(ms).toLocaleTimeString();
   const dateTime = (ms) => new Date(ms).toLocaleString();
 
@@ -328,12 +411,155 @@
 
   function agentRow(a) {
     const row = document.createElement("tr");
-    cell(row, a.ua, ours(a.ua) ? "ua ours" : "ua");
+    cell(row, a.ua, uaClass(a.ua));
     renderAgentUsers(cell(row, "", "users"), a);
     cell(row, a.count, "num");
     cell(row, dateTime(a.first), "time");
     cell(row, dateTime(a.last), "time");
     return row;
+  }
+
+  function button(text, onClick) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = text;
+    b.addEventListener("click", onClick);
+    return b;
+  }
+
+  // Fills in the limit form for a user agent, with its current limit if it has one.
+  function editLimit(match, exact) {
+    openTab($("tab-agents"));
+    const limit = data.limits?.find((l) => l.match === match && l.exact === exact);
+    $("limitMatch").value = match;
+    $("limitExact").value = exact ? "exact" : "contains";
+    if (limit) $("limitPerMinute").value = limit.perMinute;
+    renderLimitHint();
+    window.scrollTo(0, 0);
+    $("limitPerMinute").select();
+  }
+
+  // What the limit being typed would hit, so a broad one doesn't catch the mod by surprise.
+  function renderLimitHint() {
+    const match = $("limitMatch").value.trim();
+    const hint = $("limitHint");
+    hint.className = "muted";
+    hint.textContent = "";
+    if (!match || !data) return;
+    const exact = $("limitExact").value === "exact";
+    const hits = data.agents.filter((a) => (exact ? a.ua === match : a.ua.toLowerCase().includes(match.toLowerCase())));
+    hint.textContent = `Matches ${hits.length} user agent${hits.length === 1 ? "" : "s"} seen since startup.`;
+    if (hits.some((a) => ours(a.ua))) {
+      hint.className = "bad";
+      hint.textContent += " That includes ClientTag or Luka: their users would share this limit.";
+    }
+  }
+
+  function renderLimits() {
+    const limits = data.limits ?? [];
+    $("limits").replaceChildren(...limits.map((l) => {
+      const row = document.createElement("tr");
+      cell(row, `${l.exact ? "is" : "contains"} ${l.match}`, "ua");
+      cell(row, l.perMinute ? `${l.perMinute} per minute` : "Blocked");
+      cell(row, l.blocked, "num");
+      cell(row, l.lastBlocked ? dateTime(l.lastBlocked) : "–", "time");
+      cell(row, "", "actions").append(button("Edit", () => editLimit(l.match, l.exact)), button("Remove", () => setLimit(l.match, l.exact, null)));
+      return row;
+    }));
+    if (!limits.length) $("limits").append(emptyRow("No limits set", 5));
+    renderLimitHint();
+  }
+
+  function renderUnknown() {
+    const filter = $("unknownFilter").value.toLowerCase();
+    const rows = [];
+    for (const u of data.unknown ?? []) {
+      if (filter && !`${u.method} ${u.path} ${u.agents.map((a) => a.ua).join(" ")}`.toLowerCase().includes(filter)) continue;
+      const row = document.createElement("tr");
+      cell(row, `${u.method} ${u.path}`, "path");
+      cell(row, u.count, "num");
+      cell(row, "", "ua agents").append(...u.agents.map((a) => {
+        const line = document.createElement("div");
+        line.append(`${a.ua} (${a.count})`, button("Limit", () => editLimit(a.ua, true)));
+        return line;
+      }));
+      cell(row, dateTime(u.first), "time");
+      cell(row, dateTime(u.last), "time");
+      rows.push(row);
+    }
+    $("unknown").replaceChildren(...rows);
+    if (!rows.length) $("unknown").append(emptyRow(filter ? "No matches" : "None yet", 5));
+  }
+
+  const VISITOR_KINDS = {
+    other: ["Not the mod", "Its user agent isn't ClientTag's or Luka's"],
+    fake: ["Fake mod", "Says it's the mod, but asked for something the mod never does"],
+    unsigned: ["Never signed in", "Says it's the mod, but hasn't signed in with a Minecraft account"],
+  };
+  const PATHS_SHOWN = 5;
+  const openVisitors = new Set();
+
+  function lines(td, items) {
+    td.append(...items.map((parts) => {
+      const line = document.createElement("div");
+      line.append(...parts);
+      return line;
+    }));
+    return td;
+  }
+
+  function renderVisitors() {
+    const filter = $("visitorFilter").value.toLowerCase();
+    const rows = [];
+    for (const v of data.visitors ?? []) {
+      const [why, title] = VISITOR_KINDS[v.kind] ?? [v.kind, ""];
+      const text = [v.ip, why, ...v.paths.map((p) => p.request), ...v.agents.map((a) => a.ua)].join(" ");
+      if (filter && !text.toLowerCase().includes(filter)) continue;
+      const id = `${v.kind} ${v.ip}`;
+      const open = openVisitors.has(id);
+      const row = document.createElement("tr");
+      cell(row, v.ip, "ip");
+      const reason = cell(row, why, v.kind === "other" ? "" : "bad");
+      reason.title = title;
+      if (v.modUser) {
+        const shared = document.createElement("div");
+        shared.className = "muted";
+        shared.textContent = "Mod user on this IP";
+        shared.title = "Someone signed in to the mod from this IP in the last day";
+        reason.append(shared);
+      }
+      cell(row, v.count, "num");
+      const paths = lines(cell(row, "", "path agents"), (open ? v.paths : v.paths.slice(0, PATHS_SHOWN))
+        .map((p) => [`${p.request} (${p.count}, HTTP ${p.status})`]));
+      if (v.paths.length > PATHS_SHOWN) {
+        paths.append(button(open ? "Show fewer" : `+${v.paths.length - PATHS_SHOWN} more`, () => {
+          if (!openVisitors.delete(id)) openVisitors.add(id);
+          render();
+        }));
+      }
+      lines(cell(row, "", "ua agents"), v.agents.map((a) => [`${a.ua} (${a.count})`, button("Limit", () => editLimit(a.ua, true))]));
+      cell(row, dateTime(v.first), "time");
+      cell(row, dateTime(v.last), "time");
+      cell(row, "", "actions").append(button(v.blocked ? "Unblock" : "Block", () => {
+        if (!v.blocked && v.modUser && !confirm(`Someone signed in to the mod from ${v.ip} in the last day. Block them too?`)) return;
+        setBlocked(v.ip, !v.blocked);
+      }));
+      rows.push(row);
+    }
+    $("visitors").replaceChildren(...rows);
+    if (!rows.length) $("visitors").append(emptyRow(filter ? "No matches" : "None yet", 8));
+
+    const blocks = data.blocks ?? [];
+    $("blocks").replaceChildren(...blocks.map((b) => {
+      const row = document.createElement("tr");
+      cell(row, b.ip, "ip");
+      cell(row, dateTime(b.since), "time");
+      cell(row, b.refused, "num");
+      cell(row, b.last ? dateTime(b.last) : "–", "time");
+      cell(row, "", "actions").append(button("Unblock", () => setBlocked(b.ip, false)));
+      return row;
+    }));
+    if (!blocks.length) $("blocks").append(emptyRow("None blocked", 5));
   }
 
   // Player rows are kept and updated in place, so a refresh doesn't close an open color picker.
@@ -469,20 +695,27 @@
     if (!problems.length) $("problems").append(emptyRow("None reported", 7));
   }
 
-  async function setColor(uuid, color) {
+  // Sends a change to the server and shows the result; true if it worked.
+  async function change(path, body, failure) {
+    let error = "";
     try {
-      const response = await fetch(new URL("/admin/color", location.origin), {
+      const response = await fetch(new URL(path, location.origin), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ uuid, color }),
+        body: JSON.stringify(body),
       });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      $("error").textContent = "";
+      if (!response.ok) throw new Error((await response.json().catch(() => null))?.error ?? `HTTP ${response.status}`);
     } catch (e) {
-      $("error").textContent = `Couldn't set color: ${e.message}`;
+      error = `${failure}: ${e.message}`;
     }
-    refresh();
+    await refresh();
+    if (error) $("error").textContent = error;
+    return !error;
   }
+
+  const setColor = (uuid, color) => change("/admin/color", { uuid, color }, "Couldn't set color");
+  const setBlocked = (ip, blocked) => change("/admin/block", { ip, blocked }, blocked ? "Couldn't block" : "Couldn't unblock");
+  const setLimit = (match, exact, perMinute) => change("/admin/limit", { match, exact, perMinute }, "Couldn't change the limit");
 
   function render() {
     if (!data) return;
@@ -514,6 +747,9 @@
     $("topAgents").replaceChildren(...data.agents.slice(0, OVERVIEW_ROWS).map(agentRow));
     renderPlayers();
     renderProblems();
+    renderLimits();
+    renderUnknown();
+    renderVisitors();
 
     const agentFilter = $("agentFilter").value.toLowerCase();
     const agents = $("agents");
@@ -521,7 +757,9 @@
     for (const a of data.agents) {
       const names = (a.users ?? []).map((u) => `${u.name} ${u.uuid}`).join(" ");
       if (agentFilter && !`${a.ua} ${names}`.toLowerCase().includes(agentFilter)) continue;
-      agents.appendChild(agentRow(a));
+      const row = agentRow(a);
+      cell(row, "", "actions").append(button("Limit", () => editLimit(a.ua, true)));
+      agents.appendChild(row);
     }
 
     const filter = $("requestFilter").value.toLowerCase();
@@ -536,7 +774,7 @@
       cell(row, `${r.method} ${r.path}`);
       cell(row, r.status, `num s${String(r.status)[0]}`);
       cell(row, r.ms, "num");
-      cell(row, r.ua, ours(r.ua) ? "ua ours" : "ua");
+      cell(row, r.ua, uaClass(r.ua));
       requests.appendChild(row);
     }
   }
@@ -772,6 +1010,14 @@
       renderHistory();
     });
   }
+  for (const b of document.querySelectorAll("#requestViews button")) {
+    b.addEventListener("click", () => {
+      for (const other of document.querySelectorAll("#requestViews button")) {
+        other.setAttribute("aria-pressed", String(other === b));
+        $(other.dataset.view).hidden = other !== b;
+      }
+    });
+  }
   // ---- Tabs ---- The open one is kept in the address (#players), so a reload or bookmark returns to it.
   const tabs = [...document.querySelectorAll("[role=tab]")];
   const tabName = (tab) => tab.id.slice("tab-".length);
@@ -815,7 +1061,15 @@
   setInterval(() => { if ($("auto").checked) refreshHistory(); }, 60_000);
   refreshHistory();
 
-  for (const id of ["playerFilter", "agentFilter", "requestFilter", "hideOurs"]) $(id).addEventListener("input", render);
+  for (const id of ["playerFilter", "agentFilter", "requestFilter", "hideOurs", "unknownFilter", "visitorFilter"]) $(id).addEventListener("input", render);
+  for (const id of ["limitMatch", "limitExact"]) $(id).addEventListener("input", renderLimitHint);
+  $("limitForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (await setLimit($("limitMatch").value.trim(), $("limitExact").value === "exact", Number($("limitPerMinute").value))) {
+      $("limitMatch").value = "";
+      renderLimitHint();
+    }
+  });
   setInterval(() => { if ($("auto").checked) refresh(); }, 5000);
   refresh();
 </script>
